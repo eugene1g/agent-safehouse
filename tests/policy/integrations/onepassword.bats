@@ -85,7 +85,7 @@ onepassword_run() {
 
   sft_command_path_or_skip op_bin op
 
-  "$op_bin" --version >/dev/null 2>&1 || skip "op precheck failed outside sandbox"
+  sft_precheck "op" "$op_bin" --version
 
   safehouse_ok --enable=1password -- "$op_bin" --version >/dev/null
 }

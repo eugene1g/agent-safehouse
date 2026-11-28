@@ -49,8 +49,8 @@ load ../../test_helper.bash
   mkdir -p "$workdir"
   printf '%s\n' 'export SAFEHOUSE_BASH_STARTUP=loaded' > "${fake_home}/.bashrc"
 
-  /usr/bin/env -i HOME="$fake_home" PATH="/bin:/usr/bin:/usr/sbin:/sbin" USER="${USER:-$(id -un)}" LOGNAME="${LOGNAME:-${USER:-$(id -un)}}" SHELL=/bin/bash TMPDIR=/tmp \
-    /bin/bash -i -c 'test "$SAFEHOUSE_BASH_STARTUP" = loaded' || skip "bash startup precheck failed outside sandbox"
+  sft_precheck "bash startup" /usr/bin/env -i HOME="$fake_home" PATH="/bin:/usr/bin:/usr/sbin:/sbin" USER="${USER:-$(id -un)}" LOGNAME="${LOGNAME:-${USER:-$(id -un)}}" SHELL=/bin/bash TMPDIR=/tmp \
+    /bin/bash -i -c 'test "$SAFEHOUSE_BASH_STARTUP" = loaded'
 
   HOME="$fake_home" safehouse_denied --workdir="$workdir" -- /bin/bash -i -c 'test "$SAFEHOUSE_BASH_STARTUP" = loaded'
 
@@ -67,8 +67,8 @@ load ../../test_helper.bash
   mkdir -p "$workdir"
   printf '%s\n' 'export SAFEHOUSE_ZSH_STARTUP=loaded' > "${fake_home}/.zshrc"
 
-  /usr/bin/env -i HOME="$fake_home" PATH="/bin:/usr/bin:/usr/sbin:/sbin" USER="${USER:-$(id -un)}" LOGNAME="${LOGNAME:-${USER:-$(id -un)}}" SHELL=/bin/zsh TMPDIR=/tmp \
-    /bin/zsh -i -c 'test "$SAFEHOUSE_ZSH_STARTUP" = loaded' || skip "zsh startup precheck failed outside sandbox"
+  sft_precheck "zsh startup" /usr/bin/env -i HOME="$fake_home" PATH="/bin:/usr/bin:/usr/sbin:/sbin" USER="${USER:-$(id -un)}" LOGNAME="${LOGNAME:-${USER:-$(id -un)}}" SHELL=/bin/zsh TMPDIR=/tmp \
+    /bin/zsh -i -c 'test "$SAFEHOUSE_ZSH_STARTUP" = loaded'
 
   HOME="$fake_home" safehouse_denied --workdir="$workdir" -- /bin/zsh -i -c 'test "$SAFEHOUSE_ZSH_STARTUP" = loaded'
 
@@ -115,8 +115,8 @@ load ../../test_helper.bash
   mkdir -p "${fake_home}/.config/fish" "$workdir"
   printf '%s\n' 'set -gx SAFEHOUSE_FISH_STARTUP loaded' > "${fake_home}/.config/fish/config.fish"
 
-  /usr/bin/env -i HOME="$fake_home" PATH="$(dirname "$fish_bin"):/usr/bin:/bin:/usr/sbin:/sbin" USER="${USER:-$(id -un)}" LOGNAME="${LOGNAME:-${USER:-$(id -un)}}" SHELL="$fish_bin" TMPDIR=/tmp XDG_CONFIG_HOME="$fake_home/.config" \
-    "$fish_bin" -c 'test "$SAFEHOUSE_FISH_STARTUP" = loaded' || skip "fish startup precheck failed outside sandbox"
+  sft_precheck "fish startup" /usr/bin/env -i HOME="$fake_home" PATH="$(dirname "$fish_bin"):/usr/bin:/bin:/usr/sbin:/sbin" USER="${USER:-$(id -un)}" LOGNAME="${LOGNAME:-${USER:-$(id -un)}}" SHELL="$fish_bin" TMPDIR=/tmp XDG_CONFIG_HOME="$fake_home/.config" \
+    "$fish_bin" -c 'test "$SAFEHOUSE_FISH_STARTUP" = loaded'
 
   HOME="$fake_home" XDG_CONFIG_HOME="$fake_home/.config" safehouse_denied --workdir="$workdir" -- "$fish_bin" -c 'test "$SAFEHOUSE_FISH_STARTUP" = loaded'
 

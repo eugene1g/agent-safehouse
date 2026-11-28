@@ -21,8 +21,7 @@ load ../../test_helper.bash
   precheck_png="$(sft_workspace_path "playwright-chrome-precheck.png")"
   allowed_png="$(sft_workspace_path "playwright-chrome-allowed.png")"
 
-  HOME="$SAFEHOUSE_HOST_HOME" "$playwright_bin" screenshot --channel=chrome https://captive.apple.com/ "$precheck_png" >/dev/null 2>&1 ||
-    skip "Playwright Chrome precheck failed outside sandbox"
+  sft_precheck "Playwright Chrome" env HOME="$SAFEHOUSE_HOST_HOME" "$playwright_bin" screenshot --channel=chrome https://captive.apple.com/ "$precheck_png"
 
   # The underlying denial path is already covered by chromium-full's bare-Safehouse
   # launch smoke. Reproducing it through Playwright triggers the macOS crash report

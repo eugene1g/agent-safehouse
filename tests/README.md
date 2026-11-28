@@ -358,7 +358,7 @@ When a test truly depends on real user-scoped host state, opt in explicitly:
 
   sft_command_path_or_skip docker_bin docker
 
-  HOME="$SAFEHOUSE_HOST_HOME" "$docker_bin" version >/dev/null 2>&1 || skip "docker daemon precheck failed outside sandbox"
+  sft_precheck "docker client" env HOME="$SAFEHOUSE_HOST_HOME" "$docker_bin" --version
 
   HOME="$SAFEHOUSE_HOST_HOME" safehouse_denied -- "$docker_bin" version
   HOME="$SAFEHOUSE_HOST_HOME" safehouse_ok --enable=docker -- "$docker_bin" version >/dev/null

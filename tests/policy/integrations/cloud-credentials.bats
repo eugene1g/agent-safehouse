@@ -29,7 +29,7 @@ aws_access_key_id = AKIAEXAMPLE
 aws_secret_access_key = SECRETEXAMPLE
 EOF
 
-  HOME="$fake_home" "$aws_bin" configure get region >/dev/null 2>&1 || skip "aws config precheck failed outside sandbox"
+  sft_precheck "aws config" env HOME="$fake_home" "$aws_bin" configure get region
 
   HOME="$fake_home" safehouse_run -- "$aws_bin" configure get region
   [ "$status" -ne 0 ]

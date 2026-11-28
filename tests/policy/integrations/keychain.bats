@@ -33,7 +33,7 @@ load ../../test_helper.bash
 
   sft_require_cmd_or_skip security
 
-  HOME="$SAFEHOUSE_HOST_HOME" /usr/bin/security find-certificate -a >/dev/null 2>&1 || skip "security find-certificate precheck failed outside sandbox"
+  sft_precheck "security find-certificate" env HOME="$SAFEHOUSE_HOST_HOME" /usr/bin/security find-certificate -a
 
   keychain_policy="$(sft_workspace_path "policy-keychain-codex.sb")"
   non_keychain_policy="$(sft_workspace_path "policy-keychain-aider.sb")"

@@ -43,7 +43,7 @@ load ../../test_helper.bash
   rm -f -- "$precheck_output_file"
 
   if [[ "$precheck_status" -ne 0 && "$precheck_output" != *"$expected_title"* ]]; then
-    skip "agent-browser Chrome for Testing precheck failed outside sandbox"
+    sft_precheck_failed "agent-browser Chrome for Testing" "$precheck_output"
   fi
   sft_assert_contains "$precheck_output" "$expected_title"
 

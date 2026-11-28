@@ -37,7 +37,7 @@ users:
     token: test
 EOF
 
-  HOME="$fake_home" "$kubectl_bin" config view --raw >/dev/null 2>&1 || skip "kubectl config precheck failed outside sandbox"
+  sft_precheck "kubectl config" env HOME="$fake_home" "$kubectl_bin" config view --raw
 
   HOME="$fake_home" safehouse_denied -- "$kubectl_bin" config view --raw
 

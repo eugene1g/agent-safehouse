@@ -101,7 +101,7 @@ load ../../test_helper.bash
   code_bin="/usr/local/bin/code"
   [ -x "$code_bin" ] || skip "VS Code CLI is not installed at /usr/local/bin/code"
 
-  HOME="$SAFEHOUSE_HOST_HOME" "$code_bin" --version >/dev/null 2>&1 || skip "VS Code CLI precheck failed outside sandbox"
+  sft_precheck "VS Code CLI" env HOME="$SAFEHOUSE_HOST_HOME" "$code_bin" --version
 
   run safehouse_ok_env HOME="$SAFEHOUSE_HOST_HOME" -- --enable=all-apps -- /bin/bash "$code_bin" --version
   [ "$status" -eq 0 ]

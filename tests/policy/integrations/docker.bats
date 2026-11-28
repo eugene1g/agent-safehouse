@@ -105,8 +105,7 @@ load ../../test_helper.bash
 
   sft_command_path_or_skip helper_bin docker-credential-desktop
 
-  HOME="$SAFEHOUSE_HOST_HOME" "$helper_bin" list >/dev/null 2>&1 ||
-    skip "docker-credential-desktop precheck failed outside sandbox"
+  sft_precheck "docker-credential-desktop" env HOME="$SAFEHOUSE_HOST_HOME" "$helper_bin" list
 
   # An anonymous pull of a public image still invokes the helper when
   # ~/.docker/config.json sets a credsStore. The CLI treats a non-zero exit with
@@ -155,7 +154,11 @@ load ../../test_helper.bash
 
   sft_command_path_or_skip docker_bin docker
 
-  HOME="$SAFEHOUSE_HOST_HOME" "$docker_bin" version >/dev/null 2>&1 || skip "docker daemon precheck failed outside sandbox"
+  # Fail if Docker cannot report its own version
+  sft_precheck "docker client" env HOME="$SAFEHOUSE_HOST_HOME" "$docker_bin" --version
+  # Skip if the Docker daemon is stopped
+  HOME="$SAFEHOUSE_HOST_HOME" "$docker_bin" version --format '{{.Server.Version}}' >/dev/null 2>&1 ||
+    skip "docker daemon is not running"
 
   HOME="$SAFEHOUSE_HOST_HOME" safehouse_denied -- "$docker_bin" version
 

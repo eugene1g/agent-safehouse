@@ -23,8 +23,8 @@ cleanup_ssh_agent() {
   printf '%s\n' "Host github.com" "  User git" > "${ssh_dir}/config"
   printf '%s\n' "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOexampleexampleexampleexampleexample" > "${ssh_dir}/known_hosts"
 
-  HOME="$fake_home" "$ssh_bin" -G github.com >/dev/null 2>&1 || skip "ssh config precheck failed outside sandbox"
-  "$ssh_keygen_bin" -F github.com -f "${ssh_dir}/known_hosts" >/dev/null 2>&1 || skip "ssh-keygen known_hosts precheck failed outside sandbox"
+  sft_precheck "ssh config" env HOME="$fake_home" "$ssh_bin" -G github.com
+  sft_precheck "ssh-keygen known_hosts" "$ssh_keygen_bin" -F github.com -f "${ssh_dir}/known_hosts"
 
   HOME="$fake_home" safehouse_ok -- "$ssh_bin" -G github.com >/dev/null
   HOME="$fake_home" safehouse_ok -- "$ssh_keygen_bin" -F github.com -f "${ssh_dir}/known_hosts" >/dev/null
@@ -42,7 +42,7 @@ cleanup_ssh_agent() {
   mkdir -p "$ssh_dir"
   "$ssh_keygen_bin" -q -t ed25519 -N '' -f "$private_key" >/dev/null || return 1
 
-  "$ssh_keygen_bin" -y -f "$private_key" >/dev/null 2>&1 || skip "ssh private key precheck failed outside sandbox"
+  sft_precheck "ssh private key" "$ssh_keygen_bin" -y -f "$private_key"
 
   HOME="$fake_home" safehouse_denied -- "$ssh_keygen_bin" -y -f "$private_key"
 

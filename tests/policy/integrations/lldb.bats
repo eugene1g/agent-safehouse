@@ -32,8 +32,8 @@ teardown() {
   sft_require_cmd_or_skip lldb
   sft_require_cmd_or_skip xcrun
 
-  /usr/bin/lldb --version >/dev/null 2>&1 || skip "lldb precheck failed outside sandbox"
-  /usr/bin/xcrun -f lldb >/dev/null 2>&1 || skip "xcrun lldb precheck failed outside sandbox"
+  sft_precheck "lldb" /usr/bin/lldb --version
+  sft_precheck "xcrun lldb" /usr/bin/xcrun -f lldb
 
   safehouse_denied -- /usr/bin/lldb --version
 

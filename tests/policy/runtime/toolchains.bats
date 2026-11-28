@@ -99,11 +99,15 @@ load ../../test_helper.bash
     sft_command_path_or_skip java_bin java
     sft_command_path_or_skip javac_bin javac
   fi
+  # macOS ships /usr/bin/java and javac stubs that exist without any JDK
+  # installed and exit non-zero; those mean "not installed", so skip.
+  "$java_bin" -version >/dev/null 2>&1 || skip "no usable java (the macOS stub is present, but no JDK is installed)"
+  "$javac_bin" -version >/dev/null 2>&1 || skip "no usable javac (the macOS stub is present, but no JDK is installed)"
   printf 'public class Hello { public static void main(String[] a) { System.out.println("sandboxed-java"); } }\n' > "$src"
 
   run /bin/sh -c 'cd "$1" && "$2" Hello.java && "$3" Hello' _ "$SAFEHOUSE_WORKSPACE" "$javac_bin" "$java_bin"
   if [[ "$status" -ne 0 ]] || [[ "$output" != *"sandboxed-java"* ]]; then
-    skip "java toolchain precheck failed outside sandbox"
+    sft_precheck_failed "java toolchain" "${output:-}"
   fi
 
   safehouse_ok -- /bin/sh -c 'cd "$1" && "$2" Hello.java && "$3" Hello' _ "$SAFEHOUSE_WORKSPACE" "$javac_bin" "$java_bin"
@@ -149,7 +153,7 @@ load ../../test_helper.bash
 
   run /bin/sh -c 'cd "$1" && "$2" -c archive.c -o archive.o && "$3" rcs libarchive.a archive.o && test -f libarchive.a' _ "$SAFEHOUSE_WORKSPACE" "$clang_bin" "$ar_bin"
   if [[ "$status" -ne 0 ]]; then
-    skip "archive toolchain precheck failed outside sandbox"
+    sft_precheck_failed "archive toolchain" "${output:-}"
   fi
 
   safehouse_ok -- /bin/sh -c 'cd "$1" && "$2" -c archive.c -o archive.o && "$3" rcs libarchive.a archive.o && test -f libarchive.a' _ "$SAFEHOUSE_WORKSPACE" "$clang_bin" "$ar_bin"
@@ -175,7 +179,7 @@ load ../../test_helper.bash
   # home for both the precheck and the sandboxed execution path.
   run env HOME="$SAFEHOUSE_HOST_HOME" /bin/sh -c 'cd "$1" && "$2" build --quiet && test -f target/debug/librust_staticlib_smoke.a' _ "$SAFEHOUSE_WORKSPACE" "$cargo_bin"
   if [[ "$status" -ne 0 ]]; then
-    skip "rust toolchain precheck failed outside sandbox"
+    sft_precheck_failed "rust toolchain" "${output:-}"
   fi
 
   HOME="$SAFEHOUSE_HOST_HOME" safehouse_ok -- /bin/sh -c 'cd "$1" && "$2" build --quiet && test -f target/debug/librust_staticlib_smoke.a' _ "$SAFEHOUSE_WORKSPACE" "$cargo_bin"
@@ -192,7 +196,7 @@ load ../../test_helper.bash
   sft_require_cmd_or_skip node
 
   local node_bin blocked_parent blocked_root blocked_bin fallback_bin
-  node_bin="$(env HOME="$SAFEHOUSE_HOST_HOME" PATH="$SAFEHOUSE_HOST_PATH" node -p 'process.execPath')" || skip "node precheck failed outside sandbox"
+  node_bin="$(env HOME="$SAFEHOUSE_HOST_HOME" PATH="$SAFEHOUSE_HOST_PATH" node -p 'process.execPath')" || sft_precheck_failed "node"
   case "$node_bin" in
     /opt/*|/usr/*|/bin/*|/sbin/*|\
     "${SAFEHOUSE_HOST_HOME}"/.local/share/fnm/*|\
@@ -221,7 +225,7 @@ load ../../test_helper.bash
     "$node_bin" -e 'const {spawnSync}=require("node:child_process"); const r=spawnSync("npm", [], {stdio: "ignore"}); if (r.error) { console.error(r.error.code || r.error.message); process.exit(1); } process.exit(r.status ?? 1);'
   if [[ "$status" -ne 0 ]]; then
     rm -rf -- "$blocked_root"
-    skip "node precheck failed outside sandbox"
+    sft_precheck_failed "node" "${output:-}"
   fi
 
   run env HOME="$SAFEHOUSE_HOST_HOME" PATH="${blocked_bin}:${fallback_bin}:/usr/bin:/bin:/usr/sbin:/sbin" \
@@ -239,7 +243,7 @@ load ../../test_helper.bash
 
   run env HOME="$HOME" "$node_bin" "$entrypoint"
   if [[ "$status" -ne 0 ]] || [[ "$output" != "fnm-app-support-ok" ]]; then
-    skip "node precheck failed outside sandbox"
+    sft_precheck_failed "node" "${output:-}"
   fi
 
   run env HOME="$HOME" "$DIST_SAFEHOUSE" --add-dirs-ro="$node_prefix" --append-profile="$deny_overlay" -- "$node_bin" "$entrypoint"
@@ -256,7 +260,7 @@ load ../../test_helper.bash
 
   run env HOME="$HOME" "$node_bin" "$entrypoint"
   if [[ "$status" -ne 0 ]] || [[ "$output" != "fnm-app-support-ok" ]]; then
-    skip "node precheck failed outside sandbox"
+    sft_precheck_failed "node" "${output:-}"
   fi
 
   run env HOME="$HOME" "$DIST_SAFEHOUSE" --add-dirs-ro="$node_prefix" -- "$node_bin" "$entrypoint"
@@ -285,12 +289,12 @@ load ../../test_helper.bash
       ;;
   esac
 
-  node_bin="$(env HOME="$SAFEHOUSE_HOST_HOME" PATH="$host_path" node -p 'process.execPath')" || skip "node precheck failed outside sandbox"
+  node_bin="$(env HOME="$SAFEHOUSE_HOST_HOME" PATH="$host_path" node -p 'process.execPath')" || sft_precheck_failed "node"
 
   run env HOME="$SAFEHOUSE_HOST_HOME" PATH="$host_path" \
     "$node_bin" -e 'const {spawnSync}=require("node:child_process"); const r=spawnSync("npm", ["root", "-g"], {encoding: "utf8"}); if (r.error) { console.error(r.error.code || r.error.message); process.exit(1); } process.stdout.write((r.stdout || "").trim()); process.exit(r.status ?? 1);'
   if [[ "$status" -ne 0 ]]; then
-    skip "fnm-backed npm root -g precheck failed outside sandbox"
+    sft_precheck_failed "fnm-backed npm root -g" "${output:-}"
   fi
   expected_root="$output"
 
@@ -306,12 +310,12 @@ load ../../test_helper.bash
 
   local aube_bin node_bin node_dir project_dir sandbox_home
   sft_command_path_or_skip aube_bin aube
-  node_bin="$(env HOME="$SAFEHOUSE_HOST_HOME" PATH="$SAFEHOUSE_HOST_PATH" node -p 'process.execPath')" || skip "node precheck failed outside sandbox"
+  node_bin="$(env HOME="$SAFEHOUSE_HOST_HOME" PATH="$SAFEHOUSE_HOST_PATH" node -p 'process.execPath')" || sft_precheck_failed "node"
   node_dir="$(dirname "$node_bin")"
   project_dir="$(sft_workspace_path "aube-project")" || return 1
 
   run env HOME="$SAFEHOUSE_HOST_HOME" "$aube_bin" --version
-  [ "$status" -eq 0 ] || skip "aube precheck failed outside sandbox"
+  [ "$status" -eq 0 ] || sft_precheck_failed "aube" "$output"
 
   # Keep the default fake HOME for globally installed tools. A toolchain
   # installed under the host home (mise/asdf) is only readable when the sandbox
@@ -360,7 +364,7 @@ JSON
 
   run /bin/sh -c 'bundle --version && ruby -e '\''require "bundler"; puts Bundler::VERSION'\'''
   if [[ "$status" -ne 0 ]]; then
-    skip "bundler precheck failed outside sandbox"
+    sft_precheck_failed "bundler" "${output:-}"
   fi
 
   safehouse_ok -- /bin/sh -c 'bundle --version && ruby -e '\''require "bundler"; puts Bundler::VERSION'\'''
@@ -370,7 +374,7 @@ sft_supported_node_bin_or_skip() {
   sft_require_cmd_or_skip node
 
   local node_bin
-  node_bin="$(env HOME="$SAFEHOUSE_HOST_HOME" PATH="$SAFEHOUSE_HOST_PATH" node -p 'process.execPath')" || skip "node precheck failed outside sandbox"
+  node_bin="$(env HOME="$SAFEHOUSE_HOST_HOME" PATH="$SAFEHOUSE_HOST_PATH" node -p 'process.execPath')" || sft_precheck_failed "node"
   case "$node_bin" in
     /opt/*|/usr/*|/bin/*|/sbin/*|\
     "${SAFEHOUSE_HOST_HOME}"/.local/share/fnm/*|\

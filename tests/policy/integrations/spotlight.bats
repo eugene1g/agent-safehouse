@@ -16,7 +16,7 @@ load ../../test_helper.bash
   metadata_file="$(sft_external_path "spotlight" "note.txt")" || return 1
   printf '%s\n' "hello" > "$metadata_file"
 
-  /usr/bin/mdls -name kMDItemFSName "$metadata_file" >/dev/null 2>&1 || skip "mdls precheck failed outside sandbox"
+  sft_precheck "mdls" /usr/bin/mdls -name kMDItemFSName "$metadata_file"
 
   safehouse_denied \
     --workdir '' \

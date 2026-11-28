@@ -41,7 +41,7 @@ load ../../test_helper.bash
   local precheck_output precheck_status=0
   precheck_output="$(HOME="$SAFEHOUSE_HOST_HOME" "$chrome_bin" "${chrome_args[@]}" 2>&1)" || precheck_status=$?
   sft_chrome_dump_dom_succeeded "$precheck_status" "$precheck_output" ||
-    skip "Google Chrome headless precheck failed outside sandbox"
+    sft_precheck_failed "Google Chrome headless" "$precheck_output"
 
   HOME="$SAFEHOUSE_HOST_HOME" safehouse_denied -- "$chrome_bin" "${chrome_args[@]}"
 
@@ -58,7 +58,7 @@ load ../../test_helper.bash
 
   headless_args=(--no-sandbox --headless --dump-dom https://captive.apple.com/)
 
-  HOME="$SAFEHOUSE_HOST_HOME" "$headless_shell" "${headless_args[@]}" >/dev/null 2>&1 || skip "chrome-headless-shell precheck failed outside sandbox"
+  sft_precheck "chrome-headless-shell" env HOME="$SAFEHOUSE_HOST_HOME" "$headless_shell" "${headless_args[@]}"
 
   HOME="$SAFEHOUSE_HOST_HOME" safehouse_denied -- "$headless_shell" "${headless_args[@]}"
 

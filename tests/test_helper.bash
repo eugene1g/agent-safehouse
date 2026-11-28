@@ -226,6 +226,28 @@ sft_require_env_or_skip() {
   [[ -n "$value" ]] || skip "${var_name} is not set"
 }
 
+# Reports a failed tool precheck as a test FAILURE, with the tool's output.
+#
+# A precheck runs the tool unsandboxed to prove it works at all.
+# Absent tools are skipped earlier, by calling sft_require_cmd_or_skip or
+# sft_command_path_or_skip.
+sft_precheck_failed() {
+  local description="$1" output="${2:-}"
+
+  printf '%s precheck failed outside sandbox\n' "$description" >&2
+  [[ -z "$output" ]] || printf -- '--- precheck output ---\n%s\n' "$output" >&2
+  return 1
+}
+
+# Runs <command...> outside the sandbox. If it exits non-zero then fails the
+# test, showing the output. Prefix env assignments with `env`.
+sft_precheck() {
+  local description="$1" output
+  shift
+
+  output="$("$@" 2>&1)" || sft_precheck_failed "$description" "$output"
+}
+
 # Assigns the resolved path of <cmd> to the caller variable <var_name>,
 # or skips the test when the command is unavailable.
 sft_command_path_or_skip() {
