@@ -34,8 +34,8 @@ bats tests/e2e/codex.bats
 
 Some standard-suite integration checks also depend on host browser tooling. When
 present, CI installs `agent-browser`, Playwright's `chromium-headless-shell`
-download, and Google Chrome for those checks. Missing local host dependencies
-skip cleanly.
+download, and Google Chrome for those checks. Microsoft Edge comes preinstalled
+on GitHub's macOS runner images. Missing local host dependencies skip cleanly.
 
 ## E2E Checks
 

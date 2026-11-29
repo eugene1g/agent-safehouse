@@ -10,11 +10,10 @@
 ;; ---------------------------------------------------------------------------
 
 ;; Keep this integration scoped to the extra probes observed from full-browser
-;; Chrome-family launches on macOS (regular Google Chrome plus Chrome for
-;; Testing). Headless Chromium startup allowances continue to come from the
-;; shared chromium-headless integration.
+;; Chrome-family launches on macOS. Headless Chromium startup allowances
+;; continue to come from the shared chromium-headless integration.
 ;;
-;; Like Electron, system Chrome app bundles may still need `--no-sandbox` at
+;; Like Electron, system Chrome app bundles require `--no-sandbox` at
 ;; the browser launch layer. Chrome's internal helper sandbox re-init is
 ;; blocked once Safehouse is already enforcing the outer Seatbelt sandbox.
 
@@ -39,25 +38,21 @@
     (home-literal "/Library/Preferences/com.google.Chrome.plist")
     (home-literal "/Library/Preferences/com.google.chrome.for.testing.plist")
     (home-literal "/Library/Preferences/org.chromium.Chromium.plist")
+    (home-literal "/Library/Preferences/com.microsoft.edgemac.plist")
     (home-literal "/Library/Google/Google Chrome Brand.plist")
 )
 
-(allow file-read* file-write*
-    (home-literal "/Library/Application Support/Google/Chrome/DevToolsActivePort")         ;; Full-browser Chrome launches wait on this exact DevTools handshake file.
-)
-
-(allow mach-register
-    (global-name-regex #"^com\.google\.Chrome\.MachPortRendezvousServer\.")
-    (global-name-regex #"^com\.google\.Chrome\.crashpad\.child_port_handshake\.")
-    (global-name-regex #"^com\.google\.chrome\.for\.testing\.MachPortRendezvousServer\.")
-    (global-name-regex #"^com\.google\.chrome\.for\.testing\.crashpad\.child_port_handshake\.")
+;; CDP clients like browser-harness read the DevToolsActivePort to find a running browser.
+;; Sandboxed browsers never need to write to the DevToolsActivePort of the
+;; default browser profile because they are prohibited from running from that
+;; profile anyway. Instead they will write to the DevToolsActivePort inside
+;; whatever custom --user-data-dir is used.
+(allow file-read*
+    (home-literal "/Library/Application Support/Google/Chrome/DevToolsActivePort")
+    (home-literal "/Library/Application Support/Microsoft Edge/DevToolsActivePort")
 )
 
 (allow mach-lookup
-    (global-name-regex #"^com\.google\.Chrome\.MachPortRendezvousServer\.")
-    (global-name-regex #"^com\.google\.Chrome\.crashpad\.child_port_handshake\.")
-    (global-name-regex #"^com\.google\.chrome\.for\.testing\.MachPortRendezvousServer\.")
-    (global-name-regex #"^com\.google\.chrome\.for\.testing\.crashpad\.child_port_handshake\.")
     (global-name "com.apple.pasteboard.1")
     (global-name "com.apple.system.opendirectoryd.api")
     (global-name "com.apple.ctkd.token-client")

@@ -43,8 +43,10 @@ Enable only when required for the current task:
 - `cleanshot`: read access to CleanShot media captures.
 - `cloud-credentials`: cloud CLI credential stores.
 - `cloud-storage`: macOS FileProvider XPC services for cloud-synced paths (Google Drive, Dropbox, iCloud Drive, OneDrive).
-- `chromium-headless`: headless Chromium / Playwright shell access. Chromium must still be launched with `--no-sandbox` inside Safehouse.
-- `chromium-full`: system Google Chrome and related full Chrome allowances. Chrome/Chromium must still be launched with `--no-sandbox` inside Safehouse.
+- `chromium-headless`: headless Chromium / Playwright shell access, including headless Google Chrome and Microsoft Edge.
+    - Chromium must be launched with `--no-sandbox` inside Safehouse.
+- `chromium-full`: system Google Chrome and related full Chrome allowances. 
+    - Chromium must be launched with `--no-sandbox` inside Safehouse.
 - `docker`: Docker socket and related access.
 - `herdr`: Auto-enabled when running an agent inside a [herdr](https://herdr.dev) pane, where `HERDR_ENV` is set, so that the agent can report status/bell state back to herdr.
 - `1password`: 1Password CLI/app integration paths.

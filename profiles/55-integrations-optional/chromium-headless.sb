@@ -1,7 +1,8 @@
 ;; ---------------------------------------------------------------------------
 ;; Integration: Chromium Headless
 ;; AppKit, crashpad, GPU, and launch-service allowances needed by headless
-;; Chromium/Playwright runtimes and branded Google Chrome under Safehouse.
+;; Chromium/Playwright runtimes, branded Google Chrome, and Microsoft Edge
+;; under Safehouse.
 ;; Source: 55-integrations-optional/chromium-headless.sb
 ;; $$require=55-integrations-optional/gpu.sb$$
 ;; #safehouse-test-id:chromium-headless-integration#
@@ -54,6 +55,10 @@
     (global-name-regex #"^org\.chromium\.crashpad\.child_port_handshake\.")
     (global-name-regex #"^com\.google\.Chrome\.MachPortRendezvousServer\.")     ;; Branded Google Chrome uses com.google.Chrome.* instead of org.chromium.Chromium.*
     (global-name-regex #"^com\.google\.Chrome\.crashpad\.child_port_handshake\.") ;; Branded Google Chrome crashpad handshake
+    (global-name-regex #"^com\.google\.chrome\.for\.testing\.MachPortRendezvousServer\.")
+    (global-name-regex #"^com\.google\.chrome\.for\.testing\.crashpad\.child_port_handshake\.")
+    (global-name-regex #"^com\.microsoft\.edgemac\.MachPortRendezvousServer\.") ;; Microsoft Edge
+
     (local-name "com.apple.axserver")
     (local-name "com.apple.tsm.portname")
     (local-name "com.apple.coredrag")
@@ -64,6 +69,10 @@
     (global-name-regex #"^org\.chromium\.crashpad\.child_port_handshake\.")
     (global-name-regex #"^com\.google\.Chrome\.MachPortRendezvousServer\.")     ;; Branded Google Chrome
     (global-name-regex #"^com\.google\.Chrome\.crashpad\.child_port_handshake\.") ;; Branded Google Chrome crashpad
+    (global-name-regex #"^com\.google\.chrome\.for\.testing\.MachPortRendezvousServer\.")
+    (global-name-regex #"^com\.google\.chrome\.for\.testing\.crashpad\.child_port_handshake\.")
+    (global-name-regex #"^com\.microsoft\.edgemac\.MachPortRendezvousServer\.") ;; Microsoft Edge
+
     (global-name "com.apple.MTLCompilerService")
     (global-name "com.apple.SafariPlatformSupport.Helper")
     (global-name "com.apple.CARenderServer")
@@ -122,6 +131,7 @@
     (home-subpath "/Library/Application Support/Google/Chrome/Crashpad")
     (home-subpath "/Library/Application Support/Google/Chrome for Testing/Crashpad")
     (home-subpath "/Library/Application Support/Chromium/Crashpad")
+    (home-subpath "/Library/Application Support/Microsoft Edge/Crashpad")
 )
 
 ;; Chrome 151+ `--headless=new` creates an isolated
@@ -130,6 +140,14 @@
 (allow file-read* file-write*
     (home-subpath "/Library/Application Support/Google/Chrome-headless")
     (home-subpath "/Library/Application Support/Google/Chrome for Testing-headless")
+    (home-subpath "/Library/Application Support/Microsoft Edge-headless")
+)
+
+;; Microsoft Edge's bundled EdgeUpdater can never succeed in performing an
+;; update, so don't allow it to even launch. Speeds up tests waiting for Edge
+;; (and its subprocesses) to exit by ~2 minutes.
+(deny process-exec
+    (regex #"/EdgeUpdater\.app/Contents/MacOS/EdgeUpdater$")
 )
 
 ;; Chrome's ProcessSingleton binds, listens, and connects to a UNIX socket.
@@ -142,6 +160,8 @@
         (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/com\.google\.chrome\.for\.testing\.[^/]+/SingletonSocket$"))
     (local unix-socket
         (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/\.org\.chromium\.Chromium\.[^/]+/SingletonSocket$"))
+    (local unix-socket
+        (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/com\.microsoft\.edgemac\.[^/]+/SingletonSocket$"))
 )
 (allow network-outbound
     (remote unix-socket
@@ -150,6 +170,8 @@
         (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/com\.google\.chrome\.for\.testing\.[^/]+/SingletonSocket$"))
     (remote unix-socket
         (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/\.org\.chromium\.Chromium\.[^/]+/SingletonSocket$"))
+    (remote unix-socket
+        (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/com\.microsoft\.edgemac\.[^/]+/SingletonSocket$"))
 )
 
 (allow system-fsctl

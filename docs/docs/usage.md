@@ -191,11 +191,14 @@ you need Electron allowances without launching a concrete app binary.
 ## Chromium / Playwright
 
 Use `--enable=chromium-full` when a launcher needs the system Google Chrome
-bundle or Chrome for Testing bundle under Safehouse.
+bundle or Chrome for Testing bundle under Safehouse, or when a CDP client
+such as browser-harness needs to find an already-running Chrome or
+Microsoft Edge.
 
-Use `--enable=chromium-headless` for headless Chromium shell workflows. Both
-Chromium profiles grant Safehouse policy access only; they do not disable
-Chromium's own inner Seatbelt sandbox.
+Use `--enable=chromium-headless` for headless Chromium/Chrome workflows.
+You must also configure Chromium/Chrome to launch with `--no-sandbox` to prevent
+it from attempting to create a nested sandbox inside of Safehouse's, which will
+fail.
 
 Use `--enable=playwright-chrome` when Playwright is launching Chrome-family
 channels and Safehouse should inject `PLAYWRIGHT_MCP_SANDBOX=false` alongside

@@ -3,30 +3,49 @@
 
 load ../../test_helper.bash
 
+# === Test: Policy Inheritance Relationships ===
+
 @test "[POLICY-ONLY] chromium-headless and chromium-full keep their intended dependency boundaries" {
   local headless_profile full_profile
 
   headless_profile="$(safehouse_profile --enable=chromium-headless)"
   full_profile="$(safehouse_profile --enable=chromium-full)"
 
+  # Headless profile does NOT extend agent-browser profile
   sft_assert_includes_source "$headless_profile" "55-integrations-optional/chromium-headless.sb"
   sft_assert_omits_source "$headless_profile" "55-integrations-optional/agent-browser.sb"
 
+  # 1. Full profile extends headless profile
+  # 2. Full profile does NOT extend agent-browser profile
   sft_assert_includes_source "$full_profile" "55-integrations-optional/chromium-full.sb"
   sft_assert_includes_source "$full_profile" "55-integrations-optional/chromium-headless.sb"
   sft_assert_omits_source "$full_profile" "55-integrations-optional/agent-browser.sb"
 
-  sft_assert_contains "$headless_profile" '(path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/com\.google\.chrome\.for\.testing\.[^/]+/SingletonSocket$")'
-  # TODO: This "Chrome for Testing" grant should probably be moved to chromium-headless.sb
-  #       to be consistent with the locations of similar "Chrome" and "Chromium" grants
-  sft_assert_contains "$full_profile" '(global-name-regex #"^com\.google\.chrome\.for\.testing\.crashpad\.child_port_handshake\.")'
-  sft_assert_contains "$headless_profile" 'file-read-xattr file-write-xattr'
-  sft_assert_contains "$headless_profile" '(home-subpath "/Library/Application Support/Google/Chrome for Testing/Crashpad")'
-
+  # Headless-only grants
   sft_assert_contains "$headless_profile" '(home-subpath "/Library/Application Support/Google/Chrome-headless")'
   sft_assert_contains "$headless_profile" '(home-subpath "/Library/Application Support/Google/Chrome for Testing-headless")'
+  sft_assert_contains "$headless_profile" '(home-subpath "/Library/Application Support/Microsoft Edge-headless")'
+
+  # Chromium: Core grants, which should be in the headless profile
+  # (TODO: Draft)
+
+  # Chrome: Core grants, which should be in the headless profile
+  # (TODO: Draft)
+
+  # Chrome for Testing: Core grants, which should be in the headless profile
+  sft_assert_contains "$headless_profile" '(path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/com\.google\.chrome\.for\.testing\.[^/]+/SingletonSocket$")'
+  sft_assert_contains "$headless_profile" '(global-name-regex #"^com\.google\.chrome\.for\.testing\.crashpad\.child_port_handshake\.")'
+  sft_assert_contains "$headless_profile" '(home-subpath "/Library/Application Support/Google/Chrome for Testing/Crashpad")'
+
+  # Microsoft Edge: Core grants, which should be in the headless profile
+  sft_assert_contains "$headless_profile" '(path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/com\.microsoft\.edgemac\.[^/]+/SingletonSocket$")'
+  sft_assert_contains "$headless_profile" '(home-subpath "/Library/Application Support/Microsoft Edge/Crashpad")'
 }
 
+# === Test: Launch ===
+
+# TODO: Use chromium-headless rather than chromium-full, to be consistent with following 2 tests.
+#       However add at least one execution test that still covers the chromium-full profile.
 @test "[EXECUTION] chromium-full can launch Google Chrome headless against captive.apple.com when Chrome is installed" {
   local chrome_bin
   local -a chrome_args
@@ -49,6 +68,31 @@ load ../../test_helper.bash
   sft_chrome_dump_dom_succeeded "$status" "$output"
 }
 
+@test "[EXECUTION] chromium-headless can launch Microsoft Edge headless against captive.apple.com when Edge is installed" {
+  local edge_bin
+  local -a edge_args
+
+  edge_bin="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
+  [ -x "$edge_bin" ] || skip "Microsoft Edge is not installed"
+
+  # --use-mock-keychain: See the Google Chrome test above.
+  edge_args=(--use-mock-keychain --no-sandbox --headless=new --dump-dom https://captive.apple.com/)
+
+  # Run the Edge precheck outside Safehouse's policy but prevent Edge's updater
+  # from running (as chromium-headless does) so that Edge + its subprocesses
+  # terminate more quickly (by ~2 minutes).
+  local no_updater_policy='(version 1) (allow default) (deny process-exec (regex #"/EdgeUpdater\.app/Contents/MacOS/EdgeUpdater$"))'
+  local precheck_output precheck_status=0
+  precheck_output="$(HOME="$SAFEHOUSE_HOST_HOME" /usr/bin/sandbox-exec -p "$no_updater_policy" "$edge_bin" "${edge_args[@]}" 2>&1)" || precheck_status=$?
+  sft_chrome_dump_dom_succeeded "$precheck_status" "$precheck_output" ||
+    sft_precheck_failed "Microsoft Edge headless" "$precheck_output"
+
+  HOME="$SAFEHOUSE_HOST_HOME" safehouse_denied -- "$edge_bin" "${edge_args[@]}"
+
+  HOME="$SAFEHOUSE_HOST_HOME" run safehouse_ok --enable=chromium-headless -- "$edge_bin" "${edge_args[@]}"
+  sft_chrome_dump_dom_succeeded "$status" "$output"
+}
+
 @test "[EXECUTION] chromium-headless can launch Playwright chrome-headless-shell against captive.apple.com when installed" {
   local headless_shell
   local -a headless_args
@@ -66,6 +110,43 @@ load ../../test_helper.bash
   [ "$status" -eq 0 ]
   sft_assert_contains "$output" "Success"
 }
+
+# === Test: Profile Access ===
+
+# Asserts that chromium-full lets sandboxed code read, but not overwrite, the
+# DevToolsActivePort under ~/Library/Application Support/<browser_dir>, and
+# still denies reads of the rest of that browser's profile.
+@test "chromium-full lets a CDP client read (but not write) Google Chrome's DevToolsActivePort, and nothing else in its profile" {
+  sft_assert_cdp_port_file_readonly "Google/Chrome"
+}
+@test "chromium-full lets a CDP client read (but not write) Microsoft Edge's DevToolsActivePort, and nothing else in its profile" {
+  sft_assert_cdp_port_file_readonly "Microsoft Edge"
+}
+sft_assert_cdp_port_file_readonly() {
+  local browser_dir="$1"
+  local fake_home profile_dir port_file cookies_file
+
+  fake_home="$(sft_fake_home --macos-dirs)" || return 1
+  profile_dir="${fake_home}/Library/Application Support/${browser_dir}"
+  port_file="${profile_dir}/DevToolsActivePort"
+  cookies_file="${profile_dir}/Default/Cookies"
+  mkdir -p "${profile_dir}/Default"
+  printf '9222\n/devtools/browser/test\n' > "$port_file"
+  printf 'secret\n' > "$cookies_file"
+
+  HOME="$fake_home" safehouse_denied -- /bin/cat "$port_file"
+
+  HOME="$fake_home" run safehouse_ok --enable=chromium-full -- /bin/cat "$port_file"
+  [ "$status" -eq 0 ]
+  sft_assert_contains "$output" "/devtools/browser/test"
+
+  HOME="$fake_home" safehouse_denied --enable=chromium-full -- /bin/sh -c 'printf "1\\n/evil\\n" > "$1"' _ "$port_file"
+  sft_assert_contains "$(cat "$port_file")" "/devtools/browser/test"
+
+  HOME="$fake_home" safehouse_denied --enable=chromium-full -- /bin/cat "$cookies_file"
+}
+
+# === Utility ===
 
 # Succeeds when a `--dump-dom https://captive.apple.com/` launch loaded the page.
 # Google Chrome 155 on macOS 26+ (seen on GitHub Actions runners, 2026-10)
