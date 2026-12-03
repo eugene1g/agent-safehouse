@@ -10,6 +10,71 @@
 
 - No profiles changed.
 
+## [0.14.0] - 2026-12-04
+
+- Popular Python package managers (`pip`, `uv`, `pipx`, `poetry`) all now work properly when sandboxed and have appropriately narrow permissions:
+    - Global installs are not permitted from inside the sandbox.
+    - Local installs within the workdir continue to work.
+- Microsoft Edge is now supported when using `--enable=chromium-headless` and `--enable=chromium-full`.
+
+### Upgrade Notes
+
+- Breaking: XDG base directory roots `~/.cache`, `~/.config`, `~/.local`, `~/.local/share`, and `~/.local/state` can no longer be created inside the sandbox.
+    - If you are using a tool (e.g. OpenCode) that needs XDG roots, run it once outside the sandbox so that the needed XDG roots are created.
+    - Denying creation of these directories is necessary to prevent an attacker from moving a pre-filled directory into an XDG root location, bypassing read-only and deny rules on paths under those roots.
+- Breaking: pip's config file at `~/.config/pip` is now read-only rather than read-write.
+    - Therefore `pip config --user set ...` now fails inside the sandbox.
+    - Denying write is necessary to prevent an attacker repointing pip to pull packages from a different, attacker-controlled repository.
+- Breaking: uv can no longer install global Python interpreters from inside the sandbox.
+    - `uvx` and `uv tool run` commands inside the sandbox work only after one such command has run once outside the sandbox.
+    - Global Python interpreters already-installed from outside the sandbox continue to be usable in the sandbox.
+- Breaking: pipx global installs are no longer allowed from inside the sandbox. This affects `pipx install`, `inject`, `upgrade`, `reinstall`, `uninstall`, and `runpip`.
+    - Ephemeral tool runs (`pipx run`) continue to work inside the sandbox.
+
+### Features
+
+- Microsoft Edge is now supported by `--enable=chromium-headless` and `--enable=chromium-full`.
+    - With `chromium-full`, CDP clients such as browser-harness can also find a running Edge through its `DevToolsActivePort` file.
+- The Default Assumptions docs list what is allowed and denied by default in a format that is easier to scan.
+
+### Bug Fixes
+
+- pip:
+    - Packages and console scripts already-installed globally from outside the sandbox with `pip install --user` now run and import inside the sandbox.
+    - pip now reads config from the legacy `~/.pip/pip.conf` location.
+    - pip's cache now works on a machine where `~/Library/Caches/pip` doesn't exist yet.
+- pipx:
+    - pipx now works inside the sandbox.
+    - `pipx run <app>` now gets `<app>`'s agent profile, the same as running `<app>` directly.
+        - For example, `pipx run aider` now gets the aider profile.
+- Poetry installed with the official installer now runs inside the sandbox.
+- `basename: illegal option` is no longer printed when a wrapper launcher (`npx`, `bunx`, `uvx`, `pipx`, `xcrun`) is followed by an option, as in `npx --yes cline`.
+
+### Chores
+
+- pip, uv, pipx, and Poetry now have comprehensive execution test coverage.
+- Tests now ignore most host environment variables, except for a few allowlisted exceptions, better-isolating tests from the host environment.
+- A test now fails rather than skipping if a tool it requires is present but fails its precheck.
+- Cache poisoning is now explicitly called out by docs as an accepted risk for now.
+    - A sandboxed agent can currently tamper with global package manager caches, such as those of `uvx` and `pipx`, which are later used outside the sandbox.
+
+### Misc
+
+- Known gap: Poetry, when `XDG_CONFIG_HOME` or `XDG_DATA_HOME` is explicitly set, keeps its global config, credentials, and interpreters under `~/.config/pypoetry` and `~/.local/share/pypoetry`, which are still read-write rather than read-only.
+    - Tracked in [#220](https://github.com/eugene1g/agent-safehouse/issues/220).
+
+### Thanks
+
+- @prabirshrestha requested Microsoft Edge support in [#89](https://github.com/eugene1g/agent-safehouse/issues/89).
+
+### Changed Sandboxing Profiles
+
+- [`10-system-runtime.sb`](https://github.com/eugene1g/agent-safehouse/compare/v0.13.1...v0.14.0#diff-c27b7abd9dcf3cd976d593264e5d14dcfc2e10422b3dcdebb8bb9dbee4d611c8): Removed the grant to create XDG base directory roots, because it let an agent plant a pre-filled tree trusted outside the sandbox.
+- [`python.sb`](https://github.com/eugene1g/agent-safehouse/compare/v0.13.1...v0.14.0#diff-411c611125e4d288ad47c9dc9b81e8a8ddc23e6591eb8998c2cd3085565feffe): Made pip config, `pip install --user` packages, pipx's installed tools and interpreters, and uv-managed interpreters read-only. Denied moving `PIPX_HOME` or `~/.local/share/uv`. Added the grants that pip, pipx 1.16+, and Poetry need to run.
+- [`chromium-full.sb`](https://github.com/eugene1g/agent-safehouse/compare/v0.13.1...v0.14.0#diff-d542719401c3da098b9f40fa32c7f156af327e4ac8e980ef85b48d73fe7c2e82): Allowed reading Edge's `DevToolsActivePort`, and made Chrome's read-only, since sandboxed browsers never write to the default profile's copy. Removed grants duplicated from `chromium-headless.sb`.
+- [`chromium-headless.sb`](https://github.com/eugene1g/agent-safehouse/compare/v0.13.1...v0.14.0#diff-9f6dc8d781704105880e2f6841f5783b98bf8e483bc6454f3ca1b9560c3fcdc8): Added Edge's startup grants (headless profile dir, crashpad, Mach rendezvous, singleton socket) and blocked EdgeUpdater from launching. Moved the Chrome for Testing Mach grants here from `chromium-full.sb`.
+- [`opencode.sb`](https://github.com/eugene1g/agent-safehouse/compare/v0.13.1...v0.14.0#diff-cd89eca750d855f552c01fc868cdf1400d4c482fbf93e47c50425e84f470fa5a): Removed write access to the XDG roots, which let an agent move a root out from under other profiles' read-only rules.
+
 ## [0.13.1] - 2026-11-12
 
 ### Bug Fixes
