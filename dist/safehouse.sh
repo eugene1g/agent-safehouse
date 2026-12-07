@@ -837,10 +837,9 @@ __SAFEHOUSE_EMBEDDED_profiles_30_toolchains_php_sb__
     (home-subpath "/.local/share/pdm")         ;; PDM local metadata/state.
 
     ;; Package Manager: Poetry
-    (home-subpath "/.cache/pypoetry")          ;; Poetry dependency cache for Python project tasks.
-    (home-subpath "/.config/pypoetry")         ;; Poetry config used during install/publish operations.
-    (home-subpath "/.local/share/pypoetry")    ;; Poetry local state and virtualenv metadata.
-    (home-subpath "/Library/Caches/pypoetry")  ;; macOS Poetry cache variant.
+    ;; NOTE: Config and data dirs narrowed to read-only below.
+    (home-subpath "/.cache/pypoetry")          ;; Poetry dependency cache, with XDG_CACHE_HOME=~/.cache.
+    (home-subpath "/Library/Caches/pypoetry")  ;; Poetry dependency cache, default on macOS.
 
     ;; Package Manager: uv
     (home-subpath "/.local/share/uv")          ;; uv tool metadata and installed tool/runtime state (tools/ and python/ narrowed to read-only below).
@@ -871,6 +870,14 @@ __SAFEHOUSE_EMBEDDED_profiles_30_toolchains_php_sb__
     (home-subpath "/Library/Application Support/pypoetry/python")       ;; interpreters installed by `poetry python install`
     ;; NOTE: Credentials in sibling config auth.toml stay unreadable.
     (home-literal "/Library/Application Support/pypoetry/config.toml")  ;; user config
+
+    ;; Package Manager: Poetry, with XDG_CONFIG_HOME=~/.config and XDG_DATA_HOME=~/.local/share
+    ;; Poetry honors these on macOS, moving its config and data dirs out of
+    ;; ~/Library/Application Support/pypoetry. Mirrors the rules above.
+    ;; NOTE: The official installer ignores XDG_* on macOS, so has no venv/ here.
+    (home-subpath "/.local/share/pypoetry/python")                      ;; interpreters installed by `poetry python install`
+    ;; NOTE: Credentials in sibling config auth.toml stay unreadable.
+    (home-literal "/.config/pypoetry/config.toml")                      ;; user config
 
     ;; Package Manager: uv
     (home-subpath "/.config/uv")               ;; uv config reads during tool resolution.
@@ -911,9 +918,12 @@ __SAFEHOUSE_EMBEDDED_profiles_30_toolchains_php_sb__
     (home-literal "/.local/pipx")
 )
 
-;; Poetry: Resolving the path of pypoetry/venv must stat each ancestor.
+;; Poetry: Resolving the paths of pypoetry/venv, pypoetry/python, and
+;; pypoetry/config.toml must stat each ancestor.
 (allow file-read-metadata
     (home-literal "/Library/Application Support/pypoetry")
+    (home-literal "/.config/pypoetry")
+    (home-literal "/.local/share/pypoetry")
 )
 
 ;; uv:
@@ -10647,10 +10657,9 @@ policy_dist_append_preassembled_fixed_after_home() {
     (home-subpath "/.local/share/pdm")         ;; PDM local metadata/state.
 
     ;; Package Manager: Poetry
-    (home-subpath "/.cache/pypoetry")          ;; Poetry dependency cache for Python project tasks.
-    (home-subpath "/.config/pypoetry")         ;; Poetry config used during install/publish operations.
-    (home-subpath "/.local/share/pypoetry")    ;; Poetry local state and virtualenv metadata.
-    (home-subpath "/Library/Caches/pypoetry")  ;; macOS Poetry cache variant.
+    ;; NOTE: Config and data dirs narrowed to read-only below.
+    (home-subpath "/.cache/pypoetry")          ;; Poetry dependency cache, with XDG_CACHE_HOME=~/.cache.
+    (home-subpath "/Library/Caches/pypoetry")  ;; Poetry dependency cache, default on macOS.
 
     ;; Package Manager: uv
     (home-subpath "/.local/share/uv")          ;; uv tool metadata and installed tool/runtime state (tools/ and python/ narrowed to read-only below).
@@ -10681,6 +10690,14 @@ policy_dist_append_preassembled_fixed_after_home() {
     (home-subpath "/Library/Application Support/pypoetry/python")       ;; interpreters installed by `poetry python install`
     ;; NOTE: Credentials in sibling config auth.toml stay unreadable.
     (home-literal "/Library/Application Support/pypoetry/config.toml")  ;; user config
+
+    ;; Package Manager: Poetry, with XDG_CONFIG_HOME=~/.config and XDG_DATA_HOME=~/.local/share
+    ;; Poetry honors these on macOS, moving its config and data dirs out of
+    ;; ~/Library/Application Support/pypoetry. Mirrors the rules above.
+    ;; NOTE: The official installer ignores XDG_* on macOS, so has no venv/ here.
+    (home-subpath "/.local/share/pypoetry/python")                      ;; interpreters installed by `poetry python install`
+    ;; NOTE: Credentials in sibling config auth.toml stay unreadable.
+    (home-literal "/.config/pypoetry/config.toml")                      ;; user config
 
     ;; Package Manager: uv
     (home-subpath "/.config/uv")               ;; uv config reads during tool resolution.
@@ -10721,9 +10738,12 @@ policy_dist_append_preassembled_fixed_after_home() {
     (home-literal "/.local/pipx")
 )
 
-;; Poetry: Resolving the path of pypoetry/venv must stat each ancestor.
+;; Poetry: Resolving the paths of pypoetry/venv, pypoetry/python, and
+;; pypoetry/config.toml must stat each ancestor.
 (allow file-read-metadata
     (home-literal "/Library/Application Support/pypoetry")
+    (home-literal "/.config/pypoetry")
+    (home-literal "/.local/share/pypoetry")
 )
 
 ;; uv:
