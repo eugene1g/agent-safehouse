@@ -60,6 +60,7 @@ PROFILE_KEYS=(
   "profiles/55-integrations-optional/ssh.sb"
   "profiles/55-integrations-optional/vscode.sb"
   "profiles/55-integrations-optional/xcode.sb"
+  "profiles/60-agents/agy.sb"
   "profiles/60-agents/aider.sb"
   "profiles/60-agents/amp.sb"
   "profiles/60-agents/auggie.sb"
@@ -2627,6 +2628,38 @@ __SAFEHOUSE_EMBEDDED_profiles_55_integrations_optional_vscode_sb__
     (global-name-regex #"^com\.apple\.coredevice\.devicemanager(\.|$)")  ;; CoreDevice manager variants for paired-device operations.
 )
 __SAFEHOUSE_EMBEDDED_profiles_55_integrations_optional_xcode_sb__
+      ;;
+    "profiles/60-agents/agy.sb")
+      cat <<'__SAFEHOUSE_EMBEDDED_profiles_60_agents_agy_sb__'
+;; ---------------------------------------------------------------------------
+;; Agent: Antigravity CLI
+;; Antigravity CLI (agy) state and config paths.
+;; Source: 60-agents/agy.sb
+;; $$require=55-integrations-optional/keychain.sb$$
+;; ---------------------------------------------------------------------------
+
+;; - binary installed by a package manager (e.g. Homebrew), outside HOME;
+;;   no grant here, so the launcher stays read-only
+;; - state, logs, and conversations under ANTIGRAVITY_HOME, default ~/.gemini/antigravity-cli
+;; - settings (config.json, mcp_config.json) under ~/.gemini/config, read-only
+;; - sign-in token in the macOS keychain, via the required keychain integration
+;; - a narrower subset of gemini.sb, which grants all of ~/.gemini read/write
+
+(allow file-read* file-write*
+    (home-subpath "/.gemini/antigravity-cli")  ;; ANTIGRAVITY_HOME default.
+)
+
+;; Read-only so an agent cannot change settings or add MCP servers
+;; that the user's agy later loads outside the sandbox.
+(allow file-read*
+    (home-subpath "/.gemini/config")
+)
+
+;; Resolving and creating ANTIGRAVITY_HOME must stat its parent.
+(allow file-read-metadata
+    (home-literal "/.gemini")                  ;; The directory itself only; its other contents stay unreadable.
+)
+__SAFEHOUSE_EMBEDDED_profiles_60_agents_agy_sb__
       ;;
     "profiles/60-agents/aider.sb")
       cat <<'__SAFEHOUSE_EMBEDDED_profiles_60_agents_aider_sb__'
@@ -9462,6 +9495,9 @@ policy_dist_emit_embedded_profile_requirement_tokens() {
     "profiles/55-integrations-optional/xcode.sb")
       :
       ;;
+    "profiles/60-agents/agy.sb")
+      printf '%s\n' "55-integrations-optional/keychain.sb"
+      ;;
     "profiles/60-agents/aider.sb")
       :
       ;;
@@ -9680,6 +9716,9 @@ policy_dist_emit_embedded_profile_command_alias_tokens() {
     "profiles/55-integrations-optional/xcode.sb")
       printf '%s\n' "xcode"
       ;;
+    "profiles/60-agents/agy.sb")
+      printf '%s\n' "agy"
+      ;;
     "profiles/60-agents/aider.sb")
       printf '%s\n' "aider"
       ;;
@@ -9896,6 +9935,9 @@ policy_dist_emit_embedded_profile_exec_env_defaults() {
       :
       ;;
     "profiles/55-integrations-optional/xcode.sb")
+      :
+      ;;
+    "profiles/60-agents/agy.sb")
       :
       ;;
     "profiles/60-agents/aider.sb")
