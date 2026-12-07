@@ -2,6 +2,8 @@
 
 Detailed sandbox analysis reports for every coding agent supported by Agent Safehouse. Each report covers the agent's architecture, filesystem access patterns, network behavior, and how Safehouse constrains it.
 
+The access columns in each report (`R`, `R/W`) describe what the agent itself reads or writes, based on its source. They do not describe what Safehouse grants. For the enforced rules, see the agent's profile under [`profiles/60-agents/`](https://github.com/eugene1g/agent-safehouse/tree/main/profiles/60-agents).
+
 | Agent | Description |
 |-------|-------------|
 | [Aider](./aider.md) | Python-based AI coding assistant (CLI) |
