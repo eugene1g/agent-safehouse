@@ -130,6 +130,18 @@ jobs:
           agent-browser install
           playwright install chromium-headless-shell
 
+          # Install a pinned Chromium 158.0.8127.0
+          # NOTE: chromium.bats warns when this snapshot is old.
+          # NOTE: To bump, find a new version from:
+          #       https://storage.googleapis.com/chromium-browser-snapshots/index.html?prefix=Mac_Arm/
+          chromium_zip="${RUNNER_TEMP}/chromium-mac.zip"
+          curl -fsSL --retry 3 -o "${chromium_zip}" \
+            'https://www.googleapis.com/download/storage/v1/b/chromium-browser-snapshots/o/Mac_Arm%2F1727462%2Fchrome-mac.zip?generation=1793059994040447&alt=media'
+          echo "eef8e2efe4944252329c3b273e78629a93cf5b30a26dcce68259d0910202012d  ${chromium_zip}" | shasum -a 256 -c -
+          unzip -q "${chromium_zip}" -d "${RUNNER_TEMP}/chromium"
+          rm "${chromium_zip}"
+          printf 'SAFEHOUSE_CHROMIUM_BIN=%s\n' "${RUNNER_TEMP}/chromium/chrome-mac/Chromium.app/Contents/MacOS/Chromium" >> "${GITHUB_ENV}"
+
       - name: Install Rust toolchain
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"

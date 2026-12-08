@@ -49,11 +49,14 @@ SFT_ENV_ALLOWED_NAMES=(
   # Network
   HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy
   NODE_EXTRA_CA_CERTS
+  # Environment awareness
+  GITHUB_ACTIONS
   # Host integrations exercised by specific tests
   SSH_AUTH_SOCK  # ssh.bats: launchd listener socket
   SDKROOT
   JAVA_HOME      # toolchains.bats: java test (set on GitHub runners)
   GH_TOKEN       # pipx.bats: authenticates its GitHub API fetch (set on GitHub runners)
+  SAFEHOUSE_CHROMIUM_BIN  # chromium.bats (set in CI)
   # E2E agent configuration
   SAFEHOUSE_OPENCODE_V2_BIN
   # E2E agent credentials

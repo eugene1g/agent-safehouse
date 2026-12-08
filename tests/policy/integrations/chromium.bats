@@ -42,25 +42,21 @@ load ../../test_helper.bash
   sft_assert_contains "$headless_profile" '(home-subpath "/Library/Application Support/Microsoft Edge/Crashpad")'
 }
 
-# === Test: Launch ===
+# === Test: Launch: Headed ===
 
-# TODO: Use chromium-headless rather than chromium-full, to be consistent with following 2 tests.
-#       However add at least one execution test that still covers the chromium-full profile.
-@test "[EXECUTION] chromium-full can launch Google Chrome headless against captive.apple.com when Chrome is installed" {
+# TODO: Launch *headed* rather than headless to test --enable=chromium-full
+@test "[EXECUTION] chromium-full can launch Google Chrome headless against captive.apple.com" {
   local chrome_bin
   local -a chrome_args
 
   chrome_bin="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
   [ -x "$chrome_bin" ] || skip "Google Chrome is not installed"
-  
-  # --use-mock-keychain: Force Chrome to use its mock keychain backend so the
-  # test stays non-interactive and does not require real host keychain access.
+
+  # --use-mock-keychain: Force use of the mock keychain backend so the
+  #   test stays non-interactive and does not require real host keychain access.
   chrome_args=(--use-mock-keychain --no-sandbox --headless=new --dump-dom https://captive.apple.com/)
 
-  local precheck_output precheck_status=0
-  precheck_output="$(HOME="$SAFEHOUSE_HOST_HOME" "$chrome_bin" "${chrome_args[@]}" 2>&1)" || precheck_status=$?
-  sft_chrome_dump_dom_succeeded "$precheck_status" "$precheck_output" ||
-    sft_precheck_failed "Google Chrome headless" "$precheck_output"
+  sft_chrome_precheck "Google Chrome headless" "$chrome_bin" "${chrome_args[@]}"
 
   HOME="$SAFEHOUSE_HOST_HOME" safehouse_denied -- "$chrome_bin" "${chrome_args[@]}"
 
@@ -68,15 +64,84 @@ load ../../test_helper.bash
   sft_chrome_dump_dom_succeeded "$status" "$output"
 }
 
-@test "[EXECUTION] chromium-headless can launch Microsoft Edge headless against captive.apple.com when Edge is installed" {
+@test "[EXECUTION] chromium-full can launch Microsoft Edge headed against captive.apple.com" {
+  skip "not yet automated"
+}
+
+# === Test: Launch: Headless ===
+
+@test "[EXECUTION] chromium-headless can launch Google Chrome headless from inside the sandbox" {
+  local chrome_bin
+  local -a chrome_args
+
+  chrome_bin="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+  [ -x "$chrome_bin" ] || skip "Google Chrome is not installed"
+
+  # --use-mock-keychain: Force use of the mock keychain backend so the
+  #   test stays non-interactive and does not require real host keychain access.
+  # --user-data-dir: Use a throwaway profile, as launchers like Selenium do.
+  #   chromium-headless (correctly) denies access to the default Chrome profile.
+  chrome_args=(--use-mock-keychain --no-sandbox --headless=new
+    --user-data-dir="${BATS_TEST_TMPDIR}/chrome-profile"
+    --dump-dom https://captive.apple.com/)
+
+  sft_chrome_precheck "Google Chrome headless" "$chrome_bin" "${chrome_args[@]}"
+
+  HOME="$SAFEHOUSE_HOST_HOME" safehouse_denied -- /bin/sh -c '"$0" "$@"' "$chrome_bin" "${chrome_args[@]}"
+
+  # Launch through /bin/sh rather than directly via the .app,
+  # so that Safehouse does NOT auto-grant read access to the .app bundle.
+  # The necessary read grants must be spelled out in chrome-headless.sb.
+  HOME="$SAFEHOUSE_HOST_HOME" run safehouse_ok --enable=chromium-headless -- /bin/sh -c '"$0" "$@"' "$chrome_bin" "${chrome_args[@]}"
+  sft_chrome_dump_dom_succeeded "$status" "$output"
+}
+
+@test "[EXECUTION] chromium-headless can launch Chromium headless against captive.apple.com when installed to SAFEHOUSE_CHROMIUM_BIN" {
+  local chromium_bin="${SAFEHOUSE_CHROMIUM_BIN:-}"
+  local -a chromium_args
+
+  if [[ -z "$chromium_bin" ]]; then
+    if [[ "${GITHUB_ACTIONS:-}" == "true" ]]; then
+      echo "SAFEHOUSE_CHROMIUM_BIN must be set in CI. Check the workflow's Chromium install step." >&2
+      return 1
+    fi
+    skip "SAFEHOUSE_CHROMIUM_BIN is not set"
+  fi
+  [ -x "$chromium_bin" ] || {
+    echo "SAFEHOUSE_CHROMIUM_BIN is not executable: ${chromium_bin}" >&2
+    return 1
+  }
+  sft_warn_if_chromium_snapshot_is_old "$chromium_bin"
+
+  # --use-mock-keychain: Force use of the mock keychain backend so the
+  #   test stays non-interactive and does not require real host keychain access.
+  # --user-data-dir: Use a throwaway profile, as launchers like Selenium do.
+  #   chromium-headless (correctly) denies access to the default Chrome profile.
+  chromium_args=(--use-mock-keychain --no-sandbox --headless=new
+    --user-data-dir="${BATS_TEST_TMPDIR}/chromium-profile"
+    --dump-dom https://captive.apple.com/)
+
+  sft_chrome_precheck "Chromium headless" "$chromium_bin" "${chromium_args[@]}"
+
+  HOME="$SAFEHOUSE_HOST_HOME" safehouse_denied -- "$chromium_bin" "${chromium_args[@]}"
+
+  HOME="$SAFEHOUSE_HOST_HOME" run safehouse_ok --enable=chromium-headless -- "$chromium_bin" "${chromium_args[@]}"
+  sft_chrome_dump_dom_succeeded "$status" "$output"
+}
+
+@test "[EXECUTION] chromium-headless can launch Microsoft Edge headless against captive.apple.com" {
   local edge_bin
   local -a edge_args
 
   edge_bin="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
   [ -x "$edge_bin" ] || skip "Microsoft Edge is not installed"
 
-  # --use-mock-keychain: See the Google Chrome test above.
-  edge_args=(--use-mock-keychain --no-sandbox --headless=new --dump-dom https://captive.apple.com/)
+  # --use-mock-keychain: Force use of the mock keychain backend so the
+  #   test stays non-interactive and does not require real host keychain access.
+  # TODO: Why isn't --user-data-dir required here? Does Edge improperly have
+  #       access to its default profile when --enable=chromium-headless?
+  edge_args=(--use-mock-keychain --no-sandbox --headless=new
+    --dump-dom https://captive.apple.com/)
 
   # Run the Edge precheck outside Safehouse's policy but prevent Edge's updater
   # from running (as chromium-headless does) so that Edge + its subprocesses
@@ -93,14 +158,15 @@ load ../../test_helper.bash
   sft_chrome_dump_dom_succeeded "$status" "$output"
 }
 
-@test "[EXECUTION] chromium-headless can launch Playwright chrome-headless-shell against captive.apple.com when installed" {
+@test "[EXECUTION] chromium-headless can launch Playwright chrome-headless-shell against captive.apple.com" {
   local headless_shell
   local -a headless_args
 
   headless_shell="$(sft_playwright_headless_shell)"
   [ -n "$headless_shell" ] || skip "Playwright chrome-headless-shell is not installed"
 
-  headless_args=(--no-sandbox --headless --dump-dom https://captive.apple.com/)
+  headless_args=(--no-sandbox --headless
+    --dump-dom https://captive.apple.com/)
 
   sft_precheck "chrome-headless-shell" env HOME="$SAFEHOUSE_HOST_HOME" "$headless_shell" "${headless_args[@]}"
 
@@ -148,7 +214,20 @@ sft_assert_cdp_port_file_readonly() {
 
 # === Utility ===
 
+# Fails the test (as a precheck failure) unless the browser can dump the DOM
+# outside Safehouse.
+sft_chrome_precheck() {
+  local description="$1" browser_bin="$2"
+  shift 2
+
+  local precheck_output precheck_status=0
+  precheck_output="$(HOME="$SAFEHOUSE_HOST_HOME" "$browser_bin" "$@" 2>&1)" || precheck_status=$?
+  sft_chrome_dump_dom_succeeded "$precheck_status" "$precheck_output" ||
+    sft_precheck_failed "$description" "$precheck_output"
+}
+
 # Succeeds when a `--dump-dom https://captive.apple.com/` launch loaded the page.
+# 
 # Google Chrome 155 on macOS 26+ (seen on GitHub Actions runners, 2026-10)
 # dumps the DOM, then hangs on shutdown until its own watchdog kills it
 # ("Teardown watchdog expired") and exits non-zero, inside or outside
@@ -161,6 +240,25 @@ sft_chrome_dump_dom_succeeded() {
   [[ "$output" == *"Teardown watchdog expired"* ]]
 }
 
+# In CI, emits a GitHub Actions warning annotation when the pinned Chromium
+# snapshot is old, as a reminder to bump the pin in tests-macos.yml.
+sft_warn_if_chromium_snapshot_is_old() {
+  local chromium_bin="$1"
+  local max_age_days=182  # ~6 months
+  local built_epoch age_days
+
+  [[ "${GITHUB_ACTIONS:-}" == "true" ]] || return 0
+
+  # Approximate the build-time from the snapshot zip's mtime
+  built_epoch="$(stat -f %m "$chromium_bin")" || return 0
+  age_days=$(( ($(date +%s) - built_epoch) / 86400 ))
+  if (( age_days > max_age_days )); then
+    echo "::warning title=Chromium snapshot is old::The pinned Chromium snapshot used by chromium.bats was built ${age_days} days ago. Bump the pin in .github/workflows/tests-macos.yml." >&3
+  fi
+}
+
+# Locates the newest chrome-headless-shell, returning its path.
+# Returns "" if not found.
 sft_playwright_headless_shell() {
   local cache_root candidate newest=""
 
