@@ -173,7 +173,7 @@
     (local unix-socket
         (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/com\.google\.chrome\.for\.testing\.[^/]+/SingletonSocket$"))
     (local unix-socket
-        (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/\.org\.chromium\.Chromium\.[^/]+/SingletonSocket$"))
+        (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/\.?org\.chromium\.Chromium\.[^/]+/SingletonSocket$"))
     (local unix-socket
         (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/com\.microsoft\.edgemac\.[^/]+/SingletonSocket$"))
 )
@@ -183,7 +183,7 @@
     (remote unix-socket
         (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/com\.google\.chrome\.for\.testing\.[^/]+/SingletonSocket$"))
     (remote unix-socket
-        (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/\.org\.chromium\.Chromium\.[^/]+/SingletonSocket$"))
+        (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/\.?org\.chromium\.Chromium\.[^/]+/SingletonSocket$"))
     (remote unix-socket
         (path-regex #"^(/private)?/var/folders/[^/]+/[^/]+/T/com\.microsoft\.edgemac\.[^/]+/SingletonSocket$"))
 )
