@@ -1529,6 +1529,20 @@ __SAFEHOUSE_EMBEDDED_profiles_55_integrations_optional_chromium_full_sb__
     (home-literal "/Library/Input Methods")
 )
 
+;; Branded Google Chrome
+(allow file-read*
+    (literal "/Applications/Google Chrome.app")
+    (literal "/Applications/Google Chrome.app/Contents")
+    (subpath "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework")
+    (literal "/Applications/Google Chrome.app/Contents/Info.plist")
+    (literal "/Applications/Google Chrome.app/Contents/MacOS")
+    (literal "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+)
+(allow file-read-metadata
+    (literal "/Applications")
+    (literal "/Applications/Google Chrome.app/Contents/Frameworks")
+)
+
 (allow user-preference-read
     (preference-domain "com.apple.hitoolbox")
 )
