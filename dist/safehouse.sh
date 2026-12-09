@@ -4965,6 +4965,33 @@ policy_request_parse_enable_csv() {
   done
 }
 
+# Checks that an appended profile is a readable regular file and prints its
+# path with the parent directory resolved. The deny-write rule for the profile
+# is a literal, and a literal only matches the canonical path, so paths like
+# ./x.sb or /tmp/x.sb would leave the profile writable. A symlink is kept as
+# is so that both the link and its target can be protected.
+policy_request_normalize_append_profile_path() {
+  local display_path="$1"
+  local profile_path="$2"
+  local parent_dir
+
+  if [[ ! -e "$profile_path" ]]; then
+    safehouse_fail "Appended profile path does not exist: ${display_path}"
+    return 1
+  fi
+  if [[ ! -f "$profile_path" ]]; then
+    safehouse_fail "Appended profile path is not a regular file: ${display_path}"
+    return 1
+  fi
+  if [[ ! -r "$profile_path" ]]; then
+    safehouse_fail "Appended profile file is not readable: ${display_path}"
+    return 1
+  fi
+
+  parent_dir="$(safehouse_normalize_abs_path "$(dirname "$profile_path")")" || return 1
+  printf '%s/%s\n' "${parent_dir%/}" "$(basename "$profile_path")"
+}
+
 policy_request_load_workdir_config_into_arrays() {
   local config_path="$1"
   local ro_target_name="$2"
@@ -5018,6 +5045,8 @@ policy_request_load_workdir_config_into_arrays() {
         else
           resolved_profile_path="$value"
         fi
+        resolved_profile_path="$(policy_request_normalize_append_profile_path \
+          "${value} in ${config_path}:${line_number}" "$resolved_profile_path")" || return 1
         safehouse_array_append "$append_profile_target_name" "$resolved_profile_path"
         ;;
       *)
@@ -5431,20 +5460,8 @@ policy_request_resolve_append_profile_paths() {
       fi
 
       expanded_profile_path="$(safehouse_expand_tilde "$raw_profile_path" "$policy_req_home_dir")"
-      if [[ ! -e "$expanded_profile_path" ]]; then
-        safehouse_fail "Appended profile path does not exist: ${raw_profile_path}"
-        return 1
-      fi
-      if [[ ! -f "$expanded_profile_path" ]]; then
-        safehouse_fail "Appended profile path is not a regular file: ${raw_profile_path}"
-        return 1
-      fi
-      if [[ ! -r "$expanded_profile_path" ]]; then
-        safehouse_fail "Appended profile file is not readable: ${raw_profile_path}"
-        return 1
-      fi
-
-      normalized_profile_path="$(safehouse_normalize_abs_path "$expanded_profile_path")" || return 1
+      normalized_profile_path="$(policy_request_normalize_append_profile_path \
+        "$raw_profile_path" "$expanded_profile_path")" || return 1
       policy_req_append_profile_paths+=("$normalized_profile_path")
     done
   fi
@@ -6716,7 +6733,7 @@ policy_render_append_cli_profiles() {
 }
 
 policy_render_emit_append_profile_protections() {
-  local profile_path escaped_path
+  local profile_path resolved_path escaped_path
   local -a protected_profile_paths=()
 
   if [[ "$policy_req_allow_profile_writes" -eq 1 ]]; then
@@ -6742,6 +6759,13 @@ policy_render_emit_append_profile_protections() {
   for profile_path in "${protected_profile_paths[@]}"; do
     escaped_path="$(safehouse_escape_for_sb "$profile_path")" || return 1
     policy_render_write_line "(deny file-write* (literal \"${escaped_path}\"))"
+
+    # If the profile is a symlink, protect its target too.
+    resolved_path="$(safehouse_normalize_abs_path "$profile_path")" || return 1
+    if [[ -n "$resolved_path" && "$resolved_path" != "$profile_path" ]]; then
+      escaped_path="$(safehouse_escape_for_sb "$resolved_path")" || return 1
+      policy_render_write_line "(deny file-write* (literal \"${escaped_path}\"))"
+    fi
   done
   policy_render_write_blank
 }
