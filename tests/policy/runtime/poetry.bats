@@ -22,6 +22,17 @@
 # - ~/.local/bin/poetry                       Symlink to Poetry itself, created by
 #                                             the official installer or by pipx.
 #
+# Poetry's XDG layout, when XDG_CONFIG_HOME and XDG_DATA_HOME are set to their
+# XDG defaults, as is common for dotfiles shared with Linux. Poetry honors them
+# on macOS. Its official installer does not, so still installs into the macOS
+# layout's venv/. Same rules as the macOS layout:
+# - ~/.config/pypoetry/       Config dir: config.toml, auth.toml, pyproject.toml.
+# - ~/.local/share/pypoetry/  Data dir: python/.
+#
+# Tests of the config and data dirs run for both layouts:
+# - (macOS dirs)
+# - (XDG dirs)
+#
 # Poetry install types (see Poetry's install docs):
 # - (pipx)              pipx install poetry. Recommended by Poetry's docs.
 #                       Uses pipx's uv backend when available, since it installs
@@ -124,10 +135,18 @@ teardown() {
   sft_assert_contains "$output" "$SFT_POETRY_VERSION"
 }
 
-@test "[EXECUTION] poetry about, cache list, and python list work on a fresh home directory, without creating Poetry's config and data directory" {
-  local fake_home poetry_dir
-  fake_home="$(sft_fake_home --macos-dirs)" || return 1
-  poetry_dir="${fake_home}/Library/Application Support/pypoetry"
+@test "[EXECUTION] poetry about, cache list, and python list work on a fresh home directory, without creating Poetry's config and data directory (macOS dirs)" {
+  sft_poetry_test_fresh_home_read_only_commands macos
+}
+@test "[EXECUTION] poetry about, cache list, and python list work on a fresh home directory, without creating Poetry's config and data directory (XDG dirs)" {
+  sft_poetry_test_fresh_home_read_only_commands xdg
+}
+sft_poetry_test_fresh_home_read_only_commands() {
+  local layout="$1"
+
+  local fake_home
+  sft_poetry_fake_home "$layout" || return 1
+  fake_home="$SFT_POETRY_HOME"
 
   # Ensure `poetry about` works
   HOME="$fake_home" safehouse_run -- "$SFT_POETRY_BIN" about
@@ -146,13 +165,23 @@ teardown() {
   [ "$status" -eq 0 ]
 
   # Ensure none of the above created Poetry's config and data directory
-  sft_assert_path_absent "$poetry_dir"
+  sft_assert_path_absent "$SFT_POETRY_CONFIG_DIR"
+  sft_assert_path_absent "$SFT_POETRY_DATA_DIR"
 }
 
-@test "[EXECUTION] poetry config and poetry self fail on a fresh home directory" {
+@test "[EXECUTION] poetry config and poetry self fail on a fresh home directory (macOS dirs)" {
+  sft_poetry_test_fresh_home_config_commands_denied macos
+}
+@test "[EXECUTION] poetry config and poetry self fail on a fresh home directory (XDG dirs)" {
+  sft_poetry_test_fresh_home_config_commands_denied xdg
+}
+sft_poetry_test_fresh_home_config_commands_denied() {
+  local layout="$1"
+
   local fake_home poetry_dir
-  fake_home="$(sft_fake_home --macos-dirs)" || return 1
-  poetry_dir="${fake_home}/Library/Application Support/pypoetry"
+  sft_poetry_fake_home "$layout" || return 1
+  fake_home="$SFT_POETRY_HOME"
+  poetry_dir="$SFT_POETRY_CONFIG_DIR"
 
   # Ensure each fails creating Poetry's config directory,
   # with an error that names the directory the user must create
@@ -169,21 +198,33 @@ teardown() {
   sft_assert_path_absent "$poetry_dir"
 }
 
-@test "[EXECUTION] Poetry's config and data directory cannot be created inside the sandbox" {
-  local fake_home poetry_dir name
-  fake_home="$(sft_fake_home --macos-dirs)" || return 1
-  poetry_dir="${fake_home}/Library/Application Support/pypoetry"
+@test "[EXECUTION] Poetry's config and data directory cannot be created inside the sandbox (macOS dirs)" {
+  sft_poetry_test_dirs_cannot_be_created macos
+}
+@test "[EXECUTION] Poetry's config and data directory cannot be created inside the sandbox (XDG dirs)" {
+  sft_poetry_test_dirs_cannot_be_created xdg
+}
+sft_poetry_test_dirs_cannot_be_created() {
+  local layout="$1"
+
+  local fake_home config_dir data_dir name
+  sft_poetry_fake_home "$layout" || return 1
+  fake_home="$SFT_POETRY_HOME"
+  config_dir="$SFT_POETRY_CONFIG_DIR"
+  data_dir="$SFT_POETRY_DATA_DIR"
 
   # NOTE: Creating a directory is indistinguishable from moving a
   #       pre-filled one into place, which would plant config, plugins,
   #       Poetry itself, or interpreters.
 
-  # Ensure cannot create the directory
-  HOME="$fake_home" safehouse_denied -- /bin/mkdir "$poetry_dir"
-  sft_assert_path_absent "$poetry_dir"
+  # Ensure cannot create the directories
+  HOME="$fake_home" safehouse_denied -- /bin/mkdir "$config_dir"
+  sft_assert_path_absent "$config_dir"
+  HOME="$fake_home" safehouse_denied -- /bin/mkdir "$data_dir"
+  sft_assert_path_absent "$data_dir"
 
-  # Outside sandbox, create the directory empty
-  mkdir "$poetry_dir" || return 1
+  # Outside sandbox, create the directories empty
+  mkdir -p "$config_dir" "$data_dir" || return 1
 
   # Ensure cannot create the config files Poetry reads,
   # - config.toml can define repositories
@@ -191,14 +232,15 @@ teardown() {
   # - pyproject.toml lists plugins that `poetry self` installs into Poetry's
   #   own environment
   for name in config.toml auth.toml pyproject.toml; do
-    HOME="$fake_home" safehouse_denied -- /usr/bin/touch "${poetry_dir}/${name}"
+    HOME="$fake_home" safehouse_denied -- /usr/bin/touch "${config_dir}/${name}"
   done
 
   # Ensure cannot create the directories that hold Poetry itself and its interpreters
   for name in venv python; do
-    HOME="$fake_home" safehouse_denied -- /bin/mkdir "${poetry_dir}/${name}"
+    HOME="$fake_home" safehouse_denied -- /bin/mkdir "${data_dir}/${name}"
   done
-  [ -z "$(ls -A "$poetry_dir")" ]
+  [ -z "$(ls -A "$config_dir")" ]
+  [ -z "$(ls -A "$data_dir")" ]
 }
 
 # === Local Installs: Allowed ===
@@ -664,10 +706,19 @@ sft_poetry_test_plugin_usable() {
 
 # === Interpreters ===
 
-@test "[EXECUTION] poetry python install cannot install a shared Python interpreter" {
+@test "[EXECUTION] poetry python install cannot install a shared Python interpreter (macOS dirs)" {
+  sft_poetry_test_python_install_denied macos
+}
+@test "[EXECUTION] poetry python install cannot install a shared Python interpreter (XDG dirs)" {
+  sft_poetry_test_python_install_denied xdg
+}
+sft_poetry_test_python_install_denied() {
+  local layout="$1"
+
   local fake_home poetry_dir
-  fake_home="$(sft_fake_home --macos-dirs)" || return 1
-  poetry_dir="${fake_home}/Library/Application Support/pypoetry"
+  sft_poetry_fake_home "$layout" || return 1
+  fake_home="$SFT_POETRY_HOME"
+  poetry_dir="$SFT_POETRY_DATA_DIR"
 
   # Ensure cannot install, with no Poetry config and data directory yet
   HOME="$fake_home" safehouse_denied -- "$SFT_POETRY_BIN" python install --no-interaction \
@@ -675,7 +726,7 @@ sft_poetry_test_plugin_usable() {
   sft_assert_contains "$output" "Operation not permitted"
   sft_assert_path_absent "$poetry_dir"
 
-  # Ensure cannot install, with a Poetry config and data directory
+  # Ensure cannot install, with a Poetry data directory
   # created outside the sandbox, as by Poetry's official installer
   mkdir "$poetry_dir" || return 1
   HOME="$fake_home" safehouse_denied -- "$SFT_POETRY_BIN" python install --no-interaction \
@@ -684,9 +735,18 @@ sft_poetry_test_plugin_usable() {
   [ -z "$(ls -A "$poetry_dir")" ]
 }
 
-@test "[EXECUTION] a Poetry-managed interpreter installed outside the sandbox is usable by poetry env use and poetry install" {
+@test "[EXECUTION] a Poetry-managed interpreter installed outside the sandbox is usable by poetry env use and poetry install (macOS dirs)" {
+  sft_poetry_test_managed_python_usable macos
+}
+@test "[EXECUTION] a Poetry-managed interpreter installed outside the sandbox is usable by poetry env use and poetry install (XDG dirs)" {
+  sft_poetry_test_managed_python_usable xdg
+}
+sft_poetry_test_managed_python_usable() {
+  local layout="$1"
+
   local fake_home python_dir python_bin
-  fake_home="$(sft_fake_home --macos-dirs)" || return 1
+  sft_poetry_fake_home "$layout" || return 1
+  fake_home="$SFT_POETRY_HOME"
   sft_poetry_python_install_outside_sandbox "$fake_home" || return 1
   python_dir="$SFT_POETRY_MANAGED_PYTHON_DIR"
   python_bin="$SFT_POETRY_MANAGED_PYTHON_BIN"
@@ -714,15 +774,24 @@ sft_poetry_test_plugin_usable() {
   [ "$output" = "$python_dir" ]
 }
 
-@test "[EXECUTION] a Poetry-managed interpreter cannot be modified" {
+@test "[EXECUTION] a Poetry-managed interpreter cannot be modified (macOS dirs)" {
+  sft_poetry_test_managed_python_immutable macos
+}
+@test "[EXECUTION] a Poetry-managed interpreter cannot be modified (XDG dirs)" {
+  sft_poetry_test_managed_python_immutable xdg
+}
+sft_poetry_test_managed_python_immutable() {
+  local layout="$1"
+
   # NOTE: A Poetry-managed interpreter is the Python home of every venv created from
   #       it, including project venvs that run outside the sandbox. So a write to it
   #       (e.g. a sitecustomize.py in its stdlib) would run inside all of them.
 
   local fake_home poetry_dir python_dir python_bin stdlib_dir snapshot_before
-  fake_home="$(sft_fake_home --macos-dirs)" || return 1
+  sft_poetry_fake_home "$layout" || return 1
+  fake_home="$SFT_POETRY_HOME"
   sft_poetry_python_install_outside_sandbox "$fake_home" || return 1
-  poetry_dir="${fake_home}/Library/Application Support/pypoetry"
+  poetry_dir="$SFT_POETRY_DATA_DIR"
   python_dir="$SFT_POETRY_MANAGED_PYTHON_DIR"
   python_bin="$SFT_POETRY_MANAGED_PYTHON_BIN"
   stdlib_dir="${python_dir}/lib/python${SFT_POETRY_TEST_PYTHON_VERSION}"
@@ -768,13 +837,22 @@ sft_poetry_test_plugin_usable() {
 
 # === Config & Credentials ===
 
-@test "[EXECUTION] poetry can read user config but not write it" {
+@test "[EXECUTION] poetry can read user config but not write it (macOS dirs)" {
+  sft_poetry_test_user_config_read_only macos
+}
+@test "[EXECUTION] poetry can read user config but not write it (XDG dirs)" {
+  sft_poetry_test_user_config_read_only xdg
+}
+sft_poetry_test_user_config_read_only() {
+  local layout="$1"
+
   # NOTE: config.toml can define repositories, so a write would repoint
   #       where Poetry fetches from.
 
   local fake_home poetry_dir config_file
-  fake_home="$(sft_fake_home --macos-dirs)" || return 1
-  poetry_dir="${fake_home}/Library/Application Support/pypoetry"
+  sft_poetry_fake_home "$layout" || return 1
+  fake_home="$SFT_POETRY_HOME"
+  poetry_dir="$SFT_POETRY_CONFIG_DIR"
   config_file="${poetry_dir}/config.toml"
 
   # Write user config outside the sandbox, as `poetry config` would
@@ -815,9 +893,18 @@ sft_poetry_test_plugin_usable() {
   [ "$(cat "$config_file")" = "$config_before" ]
 }
 
-@test "[EXECUTION] poetry config --local can write project config in the workspace" {
+@test "[EXECUTION] poetry config --local can write project config in the workspace (macOS dirs)" {
+  sft_poetry_test_local_config_writable macos
+}
+@test "[EXECUTION] poetry config --local can write project config in the workspace (XDG dirs)" {
+  sft_poetry_test_local_config_writable xdg
+}
+sft_poetry_test_local_config_writable() {
+  local layout="$1"
+
   local fake_home project_dir
-  fake_home="$(sft_fake_home --macos-dirs)" || return 1
+  sft_poetry_fake_home "$layout" || return 1
+  fake_home="$SFT_POETRY_HOME"
   project_dir="$(sft_workspace_path "poetry_local_config")" || return 1
   sft_poetry_write_project "$project_dir" "sft-poetry-local-config-probe" || return 1
 
@@ -826,8 +913,8 @@ sft_poetry_test_plugin_usable() {
   #       user config.toml if it is missing, which the sandbox denies. So
   #       `poetry config --local` works only once the user has run
   #       `poetry config` outside the sandbox.
-  mkdir "${fake_home}/Library/Application Support/pypoetry" || return 1
-  : > "${fake_home}/Library/Application Support/pypoetry/config.toml" || return 1
+  mkdir "$SFT_POETRY_CONFIG_DIR" || return 1
+  : > "${SFT_POETRY_CONFIG_DIR}/config.toml" || return 1
 
   # Ensure can write project config
   HOME="$fake_home" safehouse_ok -- "$SFT_POETRY_BIN" -C "$project_dir" config --local \
@@ -840,15 +927,24 @@ sft_poetry_test_plugin_usable() {
   [ "$output" = "true" ]
 }
 
-@test "[EXECUTION] poetry cannot read or write stored repository credentials" {
+@test "[EXECUTION] poetry cannot read or write stored repository credentials (macOS dirs)" {
+  sft_poetry_test_credentials_inaccessible macos
+}
+@test "[EXECUTION] poetry cannot read or write stored repository credentials (XDG dirs)" {
+  sft_poetry_test_credentials_inaccessible xdg
+}
+sft_poetry_test_credentials_inaccessible() {
+  local layout="$1"
+
   # NOTE: Credentials live in the macOS keychain, or in auth.toml
   #       when keyring is unavailable or disabled.
   # NOTE: In the sandbox, Poetry finds keyring unavailable and falls back to
   #       auth.toml. So this test exercises auth.toml.
 
   local fake_home poetry_dir auth_file auth_before
-  fake_home="$(sft_fake_home --macos-dirs)" || return 1
-  poetry_dir="${fake_home}/Library/Application Support/pypoetry"
+  sft_poetry_fake_home "$layout" || return 1
+  fake_home="$SFT_POETRY_HOME"
+  poetry_dir="$SFT_POETRY_CONFIG_DIR"
   auth_file="${poetry_dir}/auth.toml"
 
   # Store credentials outside the sandbox, as `poetry config http-basic.sft`
@@ -973,6 +1069,40 @@ with zipfile.ZipFile(sys.argv[1], "a") as whl:
 
 # ------------------------------------------------------------------------------
 # Utility
+
+# Creates a fake home for the given layout of Poetry's config and data dirs.
+# Sets SFT_POETRY_HOME to the fake home, and SFT_POETRY_CONFIG_DIR and
+# SFT_POETRY_DATA_DIR to where Poetry keeps its config and data in it:
+# - macos: XDG_* unset. Both are ~/Library/Application Support/pypoetry.
+# - xdg:   XDG_* set to their XDG defaults under the fake home. Config dir is
+#          ~/.config/pypoetry and data dir is ~/.local/share/pypoetry.
+# NOTE: Exports or unsets XDG_* for the rest of the test. Safehouse passes
+#       XDG_* into the sandbox, so Poetry resolves the same dirs inside and
+#       outside the sandbox.
+sft_poetry_fake_home() {
+  local layout="$1"
+  case "$layout" in
+    macos)
+      SFT_POETRY_HOME="$(sft_fake_home --macos-dirs)" || return 1
+      unset XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME XDG_STATE_HOME
+      SFT_POETRY_CONFIG_DIR="${SFT_POETRY_HOME}/Library/Application Support/pypoetry"
+      SFT_POETRY_DATA_DIR="$SFT_POETRY_CONFIG_DIR"
+      ;;
+    xdg)
+      SFT_POETRY_HOME="$(sft_fake_home --macos-dirs --xdg-dirs)" || return 1
+      export XDG_CONFIG_HOME="${SFT_POETRY_HOME}/.config" \
+        XDG_CACHE_HOME="${SFT_POETRY_HOME}/.cache" \
+        XDG_DATA_HOME="${SFT_POETRY_HOME}/.local/share" \
+        XDG_STATE_HOME="${SFT_POETRY_HOME}/.local/state"
+      SFT_POETRY_CONFIG_DIR="${XDG_CONFIG_HOME}/pypoetry"
+      SFT_POETRY_DATA_DIR="${XDG_DATA_HOME}/pypoetry"
+      ;;
+    *)
+      printf 'sft_poetry_fake_home: unknown layout: %s\n' "$layout" >&2
+      return 1
+      ;;
+  esac
+}
 
 # Installs a copy of the Poetry on PATH, at the same version, with pipx,
 # into the pipx home, bin dir and man dir under $1.
@@ -1138,8 +1268,10 @@ sft_poetry_plugin_install_outside_sandbox() {
 # 2. Set SFT_POETRY_MANAGED_PYTHON_DIR to its install directory,
 #    and SFT_POETRY_MANAGED_PYTHON_BIN to its python executable.
 #
+# Requires SFT_POETRY_DATA_DIR, as set by sft_poetry_fake_home.
+#
 # Global paths created, inside $fake_home:
-# - ~/Library/Application Support/pypoetry/python/cpython@X.Y.Z
+# - $SFT_POETRY_DATA_DIR/python/cpython@X.Y.Z
 sft_poetry_python_install_outside_sandbox() {
   local fake_home="$1"
 
@@ -1147,7 +1279,7 @@ sft_poetry_python_install_outside_sandbox() {
   # up to 3 times, to reduce flakiness from Poetry's hard-coded 5s timeout
   # per network operation with no internal retries.
   local attempt output
-  local pythons_dir="${fake_home}/Library/Application Support/pypoetry/python"
+  local pythons_dir="${SFT_POETRY_DATA_DIR:?}/python"
   for attempt in 1 2 3; do
     if output="$(HOME="$fake_home" "$SFT_POETRY_BIN" python install --no-interaction \
         "$SFT_POETRY_TEST_PYTHON_VERSION" 2>&1)"; then
@@ -1161,7 +1293,7 @@ sft_poetry_python_install_outside_sandbox() {
 
   # Locate installed interpreter
   local python_dir
-  for python_dir in "${fake_home}/Library/Application Support/pypoetry/python/cpython@${SFT_POETRY_TEST_PYTHON_VERSION}".*; do
+  for python_dir in "${pythons_dir}/cpython@${SFT_POETRY_TEST_PYTHON_VERSION}".*; do
     [ -d "$python_dir" ] || continue
     SFT_POETRY_MANAGED_PYTHON_DIR="$python_dir"
     SFT_POETRY_MANAGED_PYTHON_BIN="${python_dir}/bin/python${SFT_POETRY_TEST_PYTHON_VERSION}"
