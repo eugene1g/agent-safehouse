@@ -38,6 +38,22 @@ load ../../test_helper.bash
   [ "$count" -eq 1 ]
 }
 
+@test "--always-trust-workdir-config keeps an existing entry that has no trailing newline" {
+  local trusted_workdirs_file other_workdir workdir
+
+  trusted_workdirs_file="${HOME}/.config/safehouse/trusted-workdirs"
+  other_workdir="$(realpath "$(sft_external_dir "other-trusted-workdir")")" || return 1
+  workdir="$(realpath "$SAFEHOUSE_WORKSPACE")" || return 1
+
+  mkdir -p "$(dirname "$trusted_workdirs_file")" || return 1
+  printf '%s' "$other_workdir" > "$trusted_workdirs_file"
+
+  safehouse_ok --always-trust-workdir-config --stdout >/dev/null
+
+  sft_assert_file_content "$trusted_workdirs_file" "${other_workdir}
+${workdir}"
+}
+
 @test "--always-trust-workdir-config enables trust for the current invocation" {
   local trusted_workdirs_file readonly_dir config_file profile
 

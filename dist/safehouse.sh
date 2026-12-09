@@ -5242,6 +5242,11 @@ policy_request_write_always_trust_workdir() {
 
   parent_dir="$(dirname "$trusted_file")"
   mkdir -p "$parent_dir" || return 1
+  # A hand-edited file may not end with a newline. Add one so the new entry
+  # does not get joined onto the last line.
+  if [[ -s "$trusted_file" && -n "$(tail -c 1 "$trusted_file")" ]]; then
+    printf '\n' >> "$trusted_file" || return 1
+  fi
   printf '%s\n' "$policy_req_effective_workdir" >> "$trusted_file" || return 1
 }
 
