@@ -661,7 +661,7 @@ policy_render_append_cli_profiles() {
 }
 
 policy_render_emit_append_profile_protections() {
-  local profile_path escaped_path
+  local profile_path resolved_path escaped_path
   local -a protected_profile_paths=()
 
   if [[ "$policy_req_allow_profile_writes" -eq 1 ]]; then
@@ -687,6 +687,13 @@ policy_render_emit_append_profile_protections() {
   for profile_path in "${protected_profile_paths[@]}"; do
     escaped_path="$(safehouse_escape_for_sb "$profile_path")" || return 1
     policy_render_write_line "(deny file-write* (literal \"${escaped_path}\"))"
+
+    # If the profile is a symlink, protect its target too.
+    resolved_path="$(safehouse_normalize_abs_path "$profile_path")" || return 1
+    if [[ -n "$resolved_path" && "$resolved_path" != "$profile_path" ]]; then
+      escaped_path="$(safehouse_escape_for_sb "$resolved_path")" || return 1
+      policy_render_write_line "(deny file-write* (literal \"${escaped_path}\"))"
+    fi
   done
   policy_render_write_blank
 }
