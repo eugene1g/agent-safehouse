@@ -118,3 +118,14 @@ load ../../test_helper.bash
   [ "$status" -eq 0 ]
   sft_assert_contains "$output" "via-symlink"
 }
+
+@test "[POLICY-ONLY] fallback path normalization does not double-slash root-level paths" {
+  local normalized
+  # shellcheck source=../../../bin/lib/support/errors.sh
+  source "${ROOT_DIR}/bin/lib/support/errors.sh"
+  # shellcheck source=../../../bin/lib/support/paths.sh
+  source "${ROOT_DIR}/bin/lib/support/paths.sh"
+
+  normalized="$(safehouse_normalize_abs_path_fallback "/safehouse-nonexistent-root-file")"
+  [ "$normalized" = "/safehouse-nonexistent-root-file" ]
+}
