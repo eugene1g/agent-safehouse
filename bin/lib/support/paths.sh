@@ -40,7 +40,11 @@ safehouse_normalize_abs_path_fallback() {
     safehouse_fail "Cannot normalize path; failed to resolve parent directory: ${current_parent} (input: ${input})"
     return 1
   }
-  current="${current_parent}/${current_base}"
+  if [[ "$current_parent" == "/" ]]; then
+    current="/${current_base}"
+  else
+    current="${current_parent}/${current_base}"
+  fi
 
   if command -v readlink >/dev/null 2>&1; then
     while [[ -L "$current" ]]; do
@@ -83,7 +87,11 @@ safehouse_normalize_abs_path_fallback() {
         safehouse_fail "Cannot normalize path; failed to resolve parent directory: ${current_parent} (input: ${input})"
         return 1
       }
-      current="${current_parent}/${current_base}"
+      if [[ "$current_parent" == "/" ]]; then
+        current="/${current_base}"
+      else
+        current="${current_parent}/${current_base}"
+      fi
     done
   fi
 
@@ -107,7 +115,11 @@ safehouse_normalize_abs_path_fallback() {
     return 1
   }
 
-  printf '%s/%s\n' "$current_parent" "$current_base"
+  if [[ "$current_parent" == "/" ]]; then
+    printf '/%s\n' "$current_base"
+  else
+    printf '%s/%s\n' "$current_parent" "$current_base"
+  fi
 }
 
 safehouse_normalize_abs_path() {
