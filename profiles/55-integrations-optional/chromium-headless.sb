@@ -20,6 +20,7 @@
     (literal "/private/var/db/.AppleSetupDone")                       ;; Chromium helper/GPU startup probes setup state.
     (home-literal "/Library")
     (home-literal "/Library/Application Support")
+    (home-literal "/Library/Application Support/Google")              ;; Parent of the Chrome-headless container that Chrome `--headless=new` creates. Without it, Chrome falls back to the real profile dir.
     (home-literal "/Library/Caches")
     (home-literal "/Library/Spelling")
 )
@@ -168,6 +169,7 @@
     (home-subpath "/Library/Application Support/Google/Chrome-headless")
     (home-subpath "/Library/Application Support/Google/Chrome for Testing-headless")
     (home-subpath "/Library/Application Support/Microsoft Edge-headless")
+    (home-subpath "/Library/Application Support/Chromium-headless")
 )
 
 ;; Microsoft Edge's bundled EdgeUpdater can never succeed in performing an

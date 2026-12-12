@@ -79,10 +79,7 @@ load ../../test_helper.bash
 
   # --use-mock-keychain: Force use of the mock keychain backend so the
   #   test stays non-interactive and does not require real host keychain access.
-  # --user-data-dir: Use a throwaway profile, as launchers like Selenium do.
-  #   chromium-headless (correctly) denies access to the default profile.
   chrome_args=(--use-mock-keychain --no-sandbox --headless=new
-    --user-data-dir="${BATS_TEST_TMPDIR}/chrome-profile"
     --dump-dom https://captive.apple.com/)
 
   sft_chrome_precheck "Google Chrome headless" "$chrome_bin" "${chrome_args[@]}"
@@ -115,10 +112,7 @@ load ../../test_helper.bash
 
   # --use-mock-keychain: Force use of the mock keychain backend so the
   #   test stays non-interactive and does not require real host keychain access.
-  # --user-data-dir: Use a throwaway profile, as launchers like Selenium do.
-  #   chromium-headless (correctly) denies access to the default profile.
   chromium_args=(--use-mock-keychain --no-sandbox --headless=new
-    --user-data-dir="${BATS_TEST_TMPDIR}/chromium-profile"
     --dump-dom https://captive.apple.com/)
 
   sft_chrome_precheck "Chromium headless" "$chromium_bin" "${chromium_args[@]}"
@@ -138,8 +132,6 @@ load ../../test_helper.bash
 
   # --use-mock-keychain: Force use of the mock keychain backend so the
   #   test stays non-interactive and does not require real host keychain access.
-  # TODO: Why isn't --user-data-dir required here? Does Edge improperly have
-  #       access to its default profile when --enable=chromium-headless?
   edge_args=(--use-mock-keychain --no-sandbox --headless=new
     --dump-dom https://captive.apple.com/)
 
