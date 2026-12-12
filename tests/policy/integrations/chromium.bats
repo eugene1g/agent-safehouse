@@ -129,7 +129,7 @@ load ../../test_helper.bash
   sft_chrome_dump_dom_succeeded "$status" "$output"
 }
 
-@test "[EXECUTION] chromium-headless can launch Microsoft Edge headless against captive.apple.com" {
+@test "[EXECUTION] chromium-headless can launch Microsoft Edge headless from inside the sandbox" {
   local edge_bin
   local -a edge_args
 
@@ -152,9 +152,12 @@ load ../../test_helper.bash
   sft_chrome_dump_dom_succeeded "$precheck_status" "$precheck_output" ||
     sft_precheck_failed "Microsoft Edge headless" "$precheck_output"
 
-  HOME="$SAFEHOUSE_HOST_HOME" safehouse_denied -- "$edge_bin" "${edge_args[@]}"
+  HOME="$SAFEHOUSE_HOST_HOME" safehouse_denied -- /bin/sh -c '"$0" "$@"' "$edge_bin" "${edge_args[@]}"
 
-  HOME="$SAFEHOUSE_HOST_HOME" run safehouse_ok --enable=chromium-headless -- "$edge_bin" "${edge_args[@]}"
+  # Launch through /bin/sh rather than directly via the .app,
+  # so that Safehouse does NOT auto-grant read access to the .app bundle.
+  # The necessary read grants must be spelled out in chromium-headless.sb.
+  HOME="$SAFEHOUSE_HOST_HOME" run safehouse_ok --enable=chromium-headless -- /bin/sh -c '"$0" "$@"' "$edge_bin" "${edge_args[@]}"
   sft_chrome_dump_dom_succeeded "$status" "$output"
 }
 

@@ -60,6 +60,19 @@
     (literal "/Applications/Google Chrome.app/Contents/Frameworks")
 )
 
+;; Microsoft Edge
+(allow file-read*
+    (literal "/Applications/Microsoft Edge.app")
+    (literal "/Applications/Microsoft Edge.app/Contents")
+    (subpath "/Applications/Microsoft Edge.app/Contents/Frameworks/Microsoft Edge Framework.framework")
+    (literal "/Applications/Microsoft Edge.app/Contents/Info.plist")
+    (literal "/Applications/Microsoft Edge.app/Contents/MacOS")
+    (literal "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge")
+)
+(allow file-read-metadata
+    (literal "/Applications/Microsoft Edge.app/Contents/Frameworks")
+)
+
 (allow user-preference-read
     (preference-domain "com.apple.hitoolbox")
 )
