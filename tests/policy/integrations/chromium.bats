@@ -65,7 +65,39 @@ load ../../test_helper.bash
 }
 
 @test "[EXECUTION] chromium-full can launch Microsoft Edge headed against captive.apple.com" {
-  skip "not yet automated"
+  local edge_bin user_data_dir
+  local -a edge_args
+
+  edge_bin="/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
+  [ -x "$edge_bin" ] || skip "Microsoft Edge is not installed"
+
+  # --use-mock-keychain: Force use of the mock keychain backend so the
+  #   test stays non-interactive and does not require real host keychain access.
+  # --user-data-dir: Headed launches can't use the default profile, whose
+  #   SingletonLock chromium-full (correctly) denies.
+  # --remote-debugging-port=0: Lets the test observe the loaded page via CDP.
+  user_data_dir="${BATS_TEST_TMPDIR}/edge-profile"
+  edge_args=(--use-mock-keychain --no-sandbox --no-first-run --no-default-browser-check
+    --user-data-dir="$user_data_dir" --remote-debugging-port=0
+    https://captive.apple.com/)
+
+  # Run the precheck outside Safehouse's policy but prevent Edge's updater
+  # from running, as in the headless Edge test.
+  sft_headed_browser_loads_captive "$user_data_dir" \
+    env HOME="$SAFEHOUSE_HOST_HOME" /usr/bin/sandbox-exec -p "$(sft_edge_no_updater_policy)" "$edge_bin" "${edge_args[@]}" ||
+    sft_precheck_failed "Microsoft Edge headed" "$(cat "${BATS_TEST_TMPDIR}/headed-browser.log")"
+
+  if sft_headed_browser_loads_captive "$user_data_dir" \
+      env HOME="$SAFEHOUSE_HOST_HOME" "$DIST_SAFEHOUSE" -- "$edge_bin" "${edge_args[@]}"; then
+    echo "Edge loaded the page without --enable=chromium-full" >&2
+    return 1
+  fi
+
+  sft_headed_browser_loads_captive "$user_data_dir" \
+    env HOME="$SAFEHOUSE_HOST_HOME" "$DIST_SAFEHOUSE" --enable=chromium-full -- "$edge_bin" "${edge_args[@]}" || {
+    cat "${BATS_TEST_TMPDIR}/headed-browser.log" >&2
+    return 1
+  }
 }
 
 # === Test: Launch: Headless ===
@@ -138,9 +170,8 @@ load ../../test_helper.bash
   # Run the Edge precheck outside Safehouse's policy but prevent Edge's updater
   # from running (as chromium-headless does) so that Edge + its subprocesses
   # terminate more quickly (by ~2 minutes).
-  local no_updater_policy='(version 1) (allow default) (deny process-exec (regex #"/EdgeUpdater\.app/Contents/MacOS/EdgeUpdater$"))'
   local precheck_output precheck_status=0
-  precheck_output="$(HOME="$SAFEHOUSE_HOST_HOME" /usr/bin/sandbox-exec -p "$no_updater_policy" "$edge_bin" "${edge_args[@]}" 2>&1)" || precheck_status=$?
+  precheck_output="$(HOME="$SAFEHOUSE_HOST_HOME" /usr/bin/sandbox-exec -p "$(sft_edge_no_updater_policy)" "$edge_bin" "${edge_args[@]}" 2>&1)" || precheck_status=$?
   sft_chrome_dump_dom_succeeded "$precheck_status" "$precheck_output" ||
     sft_precheck_failed "Microsoft Edge headless" "$precheck_output"
 
@@ -233,6 +264,47 @@ sft_chrome_dump_dom_succeeded() {
   [[ "$output" == *"Success"* ]] || return 1
   [ "$exit_status" -eq 0 ] && return 0
   [[ "$output" == *"Teardown watchdog expired"* ]]
+}
+
+# Launches a headed browser with the command in "$@" (in the background), and
+# succeeds once CDP shows that https://captive.apple.com/ loaded.
+# Fails if the browser exits or times out first. Always kills the browser.
+# The command must pass --user-data-dir=<user_data_dir> --remote-debugging-port=0
+# and open https://captive.apple.com/. Output goes to headed-browser.log.
+sft_headed_browser_loads_captive() {
+  local user_data_dir="$1"
+  shift
+
+  local port_file="${user_data_dir}/DevToolsActivePort"
+  local launcher_pid port loaded=1 _
+
+  rm -f "$port_file"
+  "$@" >"${BATS_TEST_TMPDIR}/headed-browser.log" 2>&1 &
+  launcher_pid=$!
+
+  for _ in $(seq 1 60); do
+    kill -0 "$launcher_pid" 2>/dev/null || break
+    if [ -s "$port_file" ]; then
+      port="$(head -n 1 "$port_file")"
+      if curl -fsS "http://127.0.0.1:${port}/json/list" 2>/dev/null | grep -q '"title": "Success"'; then
+        loaded=0
+        break
+      fi
+    fi
+    sleep 0.5
+  done
+
+  # The launcher (Safehouse or sandbox-exec) may not be the browser process,
+  # so kill by the profile dir, which every browser process has in its argv.
+  pkill -f -- "--user-data-dir=${user_data_dir}" 2>/dev/null || true
+  wait "$launcher_pid" 2>/dev/null || true
+  return "$loaded"
+}
+
+# A sandbox-exec policy that allows everything except Edge's updater.
+# Edge + its subprocesses then terminate more quickly (by ~2 minutes).
+sft_edge_no_updater_policy() {
+  echo '(version 1) (allow default) (deny process-exec (regex #"/EdgeUpdater\.app/Contents/MacOS/EdgeUpdater$"))'
 }
 
 # In CI, emits a GitHub Actions warning annotation when the pinned Chromium
