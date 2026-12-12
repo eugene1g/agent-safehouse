@@ -6,9 +6,13 @@
 
 - No special notes.
 
+### Bug Fixes
+
+- `--enable=agent-browser` now works with agent-browser 0.44.0 and newer. Its daemon binds its socket under a temporary name and failed at startup with "Failed to bind socket: Operation not permitted".
+
 ### Changed Sandboxing Profiles
 
-- No profiles changed.
+- `agent-browser.sb`: Allows binding the daemon's pending socket at `~/.agent-browser/<session>.tmp`, which agent-browser renames to `<session>.sock` once the daemon is ready.
 
 ## [0.14.0] - 2026-12-04
 
