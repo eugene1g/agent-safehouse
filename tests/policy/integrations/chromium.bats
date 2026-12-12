@@ -80,7 +80,7 @@ load ../../test_helper.bash
   # --use-mock-keychain: Force use of the mock keychain backend so the
   #   test stays non-interactive and does not require real host keychain access.
   # --user-data-dir: Use a throwaway profile, as launchers like Selenium do.
-  #   chromium-headless (correctly) denies access to the default Chrome profile.
+  #   chromium-headless (correctly) denies access to the default profile.
   chrome_args=(--use-mock-keychain --no-sandbox --headless=new
     --user-data-dir="${BATS_TEST_TMPDIR}/chrome-profile"
     --dump-dom https://captive.apple.com/)
@@ -91,7 +91,7 @@ load ../../test_helper.bash
 
   # Launch through /bin/sh rather than directly via the .app,
   # so that Safehouse does NOT auto-grant read access to the .app bundle.
-  # The necessary read grants must be spelled out in chrome-headless.sb.
+  # The necessary read grants must be spelled out in chromium-headless.sb.
   HOME="$SAFEHOUSE_HOST_HOME" run safehouse_ok --enable=chromium-headless -- /bin/sh -c '"$0" "$@"' "$chrome_bin" "${chrome_args[@]}"
   sft_chrome_dump_dom_succeeded "$status" "$output"
 }
@@ -116,7 +116,7 @@ load ../../test_helper.bash
   # --use-mock-keychain: Force use of the mock keychain backend so the
   #   test stays non-interactive and does not require real host keychain access.
   # --user-data-dir: Use a throwaway profile, as launchers like Selenium do.
-  #   chromium-headless (correctly) denies access to the default Chrome profile.
+  #   chromium-headless (correctly) denies access to the default profile.
   chromium_args=(--use-mock-keychain --no-sandbox --headless=new
     --user-data-dir="${BATS_TEST_TMPDIR}/chromium-profile"
     --dump-dom https://captive.apple.com/)
@@ -249,7 +249,7 @@ sft_warn_if_chromium_snapshot_is_old() {
 
   [[ "${GITHUB_ACTIONS:-}" == "true" ]] || return 0
 
-  # Approximate the build-time from the snapshot zip's mtime
+  # Approximate the build-time from the binary in the snapshot zip
   built_epoch="$(stat -f %m "$chromium_bin")" || return 0
   age_days=$(( ($(date +%s) - built_epoch) / 86400 ))
   if (( age_days > max_age_days )); then
