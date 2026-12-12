@@ -1359,9 +1359,19 @@ __SAFEHOUSE_EMBEDDED_profiles_55_integrations_optional_1password_sb__
 ;; binds+listens on it and every CLI invocation connects to it. Without these
 ;; allows the daemon aborts at startup with
 ;; "Daemon error: Failed to bind socket: Operation not permitted".
+;; Only agent-browser 0.43.0 and older bind <session>.sock directly; newer
+;; releases need just the bind grant on the pending path below.
 (allow network-bind network-inbound
     (local unix-socket
         (path-regex (string-append "^" HOME_DIR "/\\.agent-browser/[^/]+\\.sock$")))
+)
+;; Since agent-browser 0.44.0 the daemon binds at ~/.agent-browser/<session>.tmp
+;; and renames the socket to <session>.sock once its session files are written,
+;; so no client connects before it is ready. Clients only ever connect to the
+;; renamed .sock, so the pending path needs bind alone.
+(allow network-bind
+    (local unix-socket
+        (path-regex (string-append "^" HOME_DIR "/\\.agent-browser/[^/]+\\.tmp$")))
 )
 (allow network-outbound
     (remote unix-socket

@@ -20,6 +20,7 @@ load ../../test_helper.bash
   profile="$(safehouse_profile --enable=agent-browser)"
 
   sft_assert_contains "$profile" '/\\.agent-browser/[^/]+\\.sock$'
+  sft_assert_contains "$profile" '/\\.agent-browser/[^/]+\\.tmp$'
   sft_assert_contains "$profile" 'network-bind network-inbound'
 }
 
