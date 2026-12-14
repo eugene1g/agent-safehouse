@@ -56,6 +56,10 @@ start_opencode_v2() {
 }
 
 @test "[E2E-TUI] opencode v2 boots with existing home and ancestor config paths" {
+  # Set a fake key, because OpenCode only shows the configured anthropic model
+  # at launch when one is provided. A real key is not required because the test
+  # sends no prompt.
+  export ANTHROPIC_API_KEY='sk-ant-placeholder-not-a-real-key'
   prepare_opencode_v2
   start_opencode_v2
 }
