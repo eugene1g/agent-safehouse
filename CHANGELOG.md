@@ -6,6 +6,10 @@
 
 - No special notes.
 
+### Features
+
+- New `--enable=audio` allows audio playback (browsers, media players) without microphone access.
+
 ### Bug Fixes
 
 - `--enable=agent-browser` now works with agent-browser 0.44.0 and newer.
@@ -13,6 +17,7 @@
 
 ### Changed Sandboxing Profiles
 
+- `audio.sb` (new, `--enable=audio`): Audio playback via CoreAudio (`AudioComponentRegistrar`, `audiohald`) without the microphone capture grants.
 - `agent-browser.sb`: Allows binding the daemon's pending socket at `~/.agent-browser/<session>.tmp`, which agent-browser renames to `<session>.sock` once the daemon is ready.
 
 ## [0.14.0] - 2026-12-04

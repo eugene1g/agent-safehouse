@@ -1,0 +1,13 @@
+;; ---------------------------------------------------------------------------
+;; Integration: Audio
+;; Audio playback (output) via CoreAudio, without microphone capture.
+;; Source: 55-integrations-optional/audio.sb
+;; ---------------------------------------------------------------------------
+
+;; Playback only: CoreAudio mach lookups needed to start an output queue/unit.
+;; No capture devices or TCC.
+
+(allow mach-lookup
+    (global-name "com.apple.audio.AudioComponentRegistrar")           ;; Audio component registration for output.
+    (global-name "com.apple.audio.audiohald")                         ;; CoreAudio HAL daemon; output device discovery and IO.
+)

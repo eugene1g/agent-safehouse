@@ -31,6 +31,7 @@
 - `keychain`
 - `macos-gui`
 - `microphone`
+- `audio`
 - `electron` (implies `gpu`, `macos-gui`)
 - `chromium-headless` (implies `gpu`)
 - `chromium-full` (implies `chromium-headless`)
