@@ -30,6 +30,7 @@
 - `launch-services`
 - `keychain`
 - `macos-gui`
+- `audio`
 - `microphone`
 - `electron` (implies `gpu`, `macos-gui`)
 - `chromium-headless` (implies `gpu`)
