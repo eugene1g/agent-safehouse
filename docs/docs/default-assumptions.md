@@ -58,6 +58,7 @@ Enable only when required for the current task:
 - `gpg`: GPG git commit signing. The GPG agent must already be running outside the sandbox (`gpgconf --launch gpg-agent && gpgconf --launch keyboxd`).
 - `gpu`: Metal shader compilation and GPU IOKit access.
 - `spotlight`: Spotlight metadata queries via `mdfind` / `mdls`.
+- `audio`: audio playback via CoreAudio (component registrar + HAL lookups) without microphone capture or broader GUI grants.
 - `microphone`: microphone capture via TCC/CoreAudio/CMIO without broader GUI grants.
 - `browser-native-messaging`: browser host messaging integration.
 - `playwright-chrome`: Playwright Chrome-family channels plus injected `PLAYWRIGHT_MCP_SANDBOX=false`.
