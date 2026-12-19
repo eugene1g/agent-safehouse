@@ -127,8 +127,11 @@ sft_pipx_test_list_works() {
   mkdir -p "${fake_home}/.local/bin" "${fake_home}/.local/share/man" || return 1
 
   HOME="$fake_home" safehouse_denied -- "$SFT_PIPX_BIN" interpreter list
+  # Match pipx's error message:
+  # - 1.19.2: f"Cannot create {error.filename}: permission denied; {fix}."
+  # - 1.21+:  f"Cannot create {error.filename}: {error.strerror or error}; {fix}."
   sft_assert_contains "$output" "Cannot create"
-  sft_assert_contains "$output" "permission denied"
+  sft_assert_contains "$output" "writable directories"  # in {fix}
 }
 
 # === Ephemeral Runs: Allowed ===
