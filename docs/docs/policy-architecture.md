@@ -107,6 +107,9 @@ rather than deriving a path from an empty string.
 
 To prevent accidentally granting access to some critical files Safehouse unconditionally emits a final deny block as the very last section of every generated policy. Since this block is always last, it wins over any earlier write grant regardless of how the workdir, additional profiles, etc are configured.
 
-Currently this is used to protect the workdir config file (`<workdir>/.safehouse`) from being modified from inside the sandbox. To opt out pass `--allow-workdir-config-writes`.
+Currently this is used to protect:
+
+- The workdir config file (`<workdir>/.safehouse`) from being modified from inside the sandbox. To opt out pass `--allow-workdir-config-writes`.
+- The selected workdir's git hooks directory (`<workdir>/.git/hooks`) from writes, since git hooks execute outside the sandbox on the next git command. This rule is emitted only when a workdir is selected. To opt out pass `--enable=git-hooks-writable`.
 
 See also: [Bin Architecture](/docs/bin-architecture)

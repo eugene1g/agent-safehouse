@@ -189,7 +189,9 @@ load ../../test_helper.bash
 @test "[EXECUTION] git initializes a repo and commits inside the sandbox" {
   sft_require_cmd_or_skip git
 
-  safehouse_ok -- /bin/sh -c "cd '$SAFEHOUSE_WORKSPACE' && git init && git config user.email test@test && git config user.name test && printf x > f && git add f && git commit -m init"
+  # `.git/hooks` writes are denied by default, and `git init` at the workdir root
+  # copies template hooks into `.git/hooks`. Enable writes there for this test.
+  safehouse_ok --enable=git-hooks-writable -- /bin/sh -c "cd '$SAFEHOUSE_WORKSPACE' && git init && git config user.email test@test && git config user.name test && printf x > f && git add f && git commit -m init"
 }
 
 @test "[EXECUTION] node child processes can resolve npm through fnm multishell PATH entries" { # issue #13

@@ -21,6 +21,7 @@ embedded_supported_enable_features=""
 embedded_supported_enable_synthetic_features=(
   all-agents
   all-apps
+  git-hooks-writable
   wide-read
 )
 generator_metadata_helpers_loaded=0

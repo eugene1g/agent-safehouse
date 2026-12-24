@@ -7,6 +7,7 @@ policy_feature_catalog_initialized=0
 policy_supported_enable_synthetic_features=(
   all-agents
   all-apps
+  git-hooks-writable
   wide-read
 )
 policy_keychain_requirement_token="55-integrations-optional/keychain.sb"
