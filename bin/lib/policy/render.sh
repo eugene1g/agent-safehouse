@@ -745,6 +745,27 @@ policy_render_emit_scoped_sections() {
   policy_render_append_scoped_module_dir "profiles/65-apps" || return 1
 }
 
+# Deny writes to {WORK_DIR}/.git/hooks so an agent cannot plant git hooks
+# that run outside the sandbox on the next git command. Only applies when a
+# workdir is selected; --enable=git-hooks-writable re-enables writes there.
+policy_render_emit_terminal_git_hooks_deny_rule() {
+  local hooks_path escaped_hooks_path
+
+  if [[ "$policy_req_enable_git_hooks_writable" -eq 1 ]]; then
+    return 0
+  fi
+  if [[ -z "$policy_req_effective_workdir" ]]; then
+    return 0
+  fi
+
+  hooks_path="${policy_req_effective_workdir%/}/.git/hooks"
+  escaped_hooks_path="$(safehouse_escape_for_sb "$hooks_path")" || return 1
+  policy_render_write_line ";; #safehouse-test-id:terminal-deny-git-hooks# Terminal deny rule for the selected workdir's .git/hooks subpath."
+  policy_render_write_line ";; Git hooks execute outside the sandbox on the next git command; use --enable=git-hooks-writable to allow writes there."
+  policy_render_write_line "(deny file-write* (subpath \"${escaped_hooks_path}\"))"
+  policy_render_write_blank
+}
+
 # Emit terminal deny rules that must survive all path grants.
 # These are always last so no (allow file-write* (subpath …)) from workdir,
 # extra-access-rules, wide-read, or appended profiles can override them.
@@ -770,6 +791,7 @@ policy_render_emit_dynamic_sections() {
   policy_render_append_workdir_config_profiles || return 1
   policy_render_append_cli_profiles || return 1
   policy_render_emit_append_profile_protections || return 1
+  policy_render_emit_terminal_git_hooks_deny_rule || return 1
   policy_render_emit_terminal_deny_rules || return 1
 }
 

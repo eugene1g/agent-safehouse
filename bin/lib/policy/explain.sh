@@ -256,6 +256,7 @@ policy_explain_print_summary() {
       echo "  cli appended profiles: $(safehouse_join_by_space)"
     fi
     echo "  allow profile writes: $([[ "$policy_req_allow_profile_writes" -eq 1 ]] && echo "enabled" || echo "disabled (default)")"
+    echo "  git hooks writable: $([[ "$policy_req_enable_git_hooks_writable" -eq 1 ]] && echo "enabled" || echo "disabled (default)")"
     echo "  sandbox denial log hint: /usr/bin/log show --last 2m --style compact --predicate 'eventMessage CONTAINS \"Sandbox:\" AND eventMessage CONTAINS \"deny(\"'"
   } >&2
 }

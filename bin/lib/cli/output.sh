@@ -70,6 +70,8 @@ Policy scope options:
       Note: xcode enables Xcode developer roots plus scoped build/simulator state
       Note: all-agents loads every 60-agents profile
       Note: all-apps loads every 65-apps profile
+      Note: git-hooks-writable allows writes to <workdir>/.git/hooks,
+            which is denied by default
       Note: wide-read grants read-only visibility across / (broad; use cautiously)
 
   --env

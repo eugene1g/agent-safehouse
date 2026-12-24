@@ -4,12 +4,15 @@
 
 ### Upgrade Notes
 
-- No special notes.
+- `git init` directly in the selected workdir now requires `--enable=git-hooks-writable`, because git copies sample hooks into `.git/hooks`.
+    - Existing repositories, repositories initialized outside the sandbox, and `git init <subdir>` continue to work without the flag.
 
 ### Features
 
 - New `--enable=audio` allows audio playback (browsers, media players) without microphone access.
     - Previously only `--enable=microphone` would grant audio playback.
+- New `--enable=git-hooks-writable` re-enables writes to `<workdir>/.git/hooks`, which are denied by default.
+    - Git hooks run outside the sandbox on the next git command, so a sandboxed agent can no longer plant hooks in the selected workdir by default. Ordinary git operations such as `git add` and `git commit` continue to work.
 
 ### Bug Fixes
 
@@ -18,6 +21,7 @@
 
 ### Changed Sandboxing Profiles
 
+- Terminal deny rules: deny writes to `<workdir>/.git/hooks` by default when a workdir is selected (`--enable=git-hooks-writable` re-enables writes).
 - `audio.sb` (new, `--enable=audio`): Audio playback via CoreAudio (`AudioComponentRegistrar`, `audiohald`) without the microphone capture grants.
 - `agent-browser.sb`: Allows binding the daemon's pending socket at `~/.agent-browser/<session>.tmp`, which agent-browser renames to `<session>.sock` once the daemon is ready.
 

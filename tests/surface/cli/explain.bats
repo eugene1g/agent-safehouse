@@ -20,6 +20,18 @@ load ../../test_helper.bash
   sft_assert_file_contains "$explain_log" "add-dirs (normalized): ${rw_dir}"
 }
 
+@test "--explain reports git hooks writable state" {
+  local explain_log
+
+  explain_log="$(sft_workspace_path "explain-git-hooks.log")"
+
+  safehouse_ok --explain --stdout >/dev/null 2>"$explain_log"
+  sft_assert_file_contains "$explain_log" "git hooks writable: disabled (default)"
+
+  safehouse_ok --enable=git-hooks-writable --explain --stdout >/dev/null 2>"$explain_log"
+  sft_assert_file_contains "$explain_log" "git hooks writable: enabled"
+}
+
 @test "--explain reports environment mode and profile env defaults" {
   local env_log pass_log profile_log env_file
 
