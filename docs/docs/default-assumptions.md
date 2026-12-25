@@ -70,6 +70,7 @@ Enable only when required for the current task:
 - `electron`: Electron integration (also enables `macos-gui`).
 - `all-agents`: load all agent profiles.
 - `all-apps`: load all desktop app profiles.
+- `git-hooks-writable`: allow writes to `<workdir>/.git/hooks` (denied by default).
 - `wide-read`: broad read-only visibility across `/` (high-risk convenience mode).
 
 ## Not Granted (or Explicitly Denied) by Default
@@ -82,6 +83,7 @@ Enable only when required for the current task:
 - **Browser profile data** (cookies, passwords, history, or bookmarks), even when `browser-native-messaging` is enabled.
     - `browser-native-messaging` only grants NativeMessagingHosts registration paths and browser extension-manifest reads.
 - **Shell startup files** unless `shell-init` is enabled.
+- **Git hook writes** under `<workdir>/.git/hooks`, unless `git-hooks-writable` is enabled.
 - **Clipboard** access unless `clipboard` is enabled.
 - Host **process** enumeration/control and argv/env visibility, unless `process-control` or `lldb` is enabled.
 - **LLDB/debugger toolchain** and task-port access, unless `lldb` is enabled.
