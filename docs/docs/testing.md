@@ -43,6 +43,7 @@ These Bats tests drive real agent TUIs through `tmux` under Safehouse.
 Their contract is limited to startup/readiness and a basic prompt roundtrip, not full agent capability coverage.
 They currently cover:
 
+- `agy` (local signed-in macOS install; skipped in CI when absent)
 - `aider`
 - `amp`
 - `claude-code`

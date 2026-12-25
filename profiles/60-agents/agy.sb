@@ -1,0 +1,29 @@
+;; ---------------------------------------------------------------------------
+;; Agent: Antigravity CLI
+;; Antigravity CLI (agy) state and config paths.
+;; Source: 60-agents/agy.sb
+;; $$require=55-integrations-optional/keychain.sb$$
+;; ---------------------------------------------------------------------------
+
+;; - binary installed by a package manager (e.g. Homebrew) or ~/.local/bin;
+;;   no write grant here, so the launcher stays read-only (#217)
+;; - state, logs, and conversations under ANTIGRAVITY_HOME, default ~/.gemini/antigravity-cli
+;; - settings (config.json, mcp_config.json, plugins, projects) under ~/.gemini/config, read-only
+;; - sign-in token in the macOS keychain, via the required keychain integration
+;; - standalone profile: gemini.sb already grants all of ~/.gemini read/write
+;;   plus keychain, and Gemini CLI does not use ~/.gemini/antigravity-cli or ~/.gemini/config
+
+(allow file-read* file-write*
+    (home-subpath "/.gemini/antigravity-cli")  ;; ANTIGRAVITY_HOME default.
+)
+
+;; Read-only so a sandboxed agent cannot modify settings, hooks, plugins, or
+;; MCP server definitions that the user's agy later runs outside the sandbox.
+(allow file-read*
+    (home-subpath "/.gemini/config")
+)
+
+;; Resolving and creating ANTIGRAVITY_HOME must stat its parent.
+(allow file-read-metadata
+    (home-literal "/.gemini")                  ;; Directory metadata only; sibling contents stay unreadable.
+)
