@@ -89,6 +89,9 @@ jobs:
           brew install \
             bats-core parallel \
             aider block-goose-cli fd node ripgrep tmux
+          # NOTE: --cask marks vendor-built items (not built by Homebrew).
+          #       Integrity checking varies: antigravity-cli is currently pinned.
+          brew install --cask antigravity-cli
           # NOTE: Uses --min-release-age=N to reduce exposure to
           #       freshly-published supply chain compromises.
           # NOTE: @sourcegraph/amp's version is pinned, unlike other packages here.

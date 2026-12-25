@@ -8,7 +8,7 @@ Run the suite with:
 ./tests/run.sh e2e
 ```
 
-CI installs the required CLIs directly in the dedicated GitHub Actions workflow, using Homebrew for `node`/`aider`/`goose` and global `npm` for the Node-based agent CLIs.
+CI installs the required CLIs directly in the dedicated GitHub Actions workflow, using Homebrew and global `npm`.
 
 ## Layout
 

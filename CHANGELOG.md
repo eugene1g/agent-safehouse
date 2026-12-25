@@ -8,6 +8,7 @@
 
 ### Features
 
+- Added an agent profile for the Antigravity CLI (`agy`).
 - New `--enable=audio` allows audio playback (browsers, media players) without microphone access.
     - Previously only `--enable=microphone` would grant audio playback.
 
@@ -18,6 +19,7 @@
 
 ### Changed Sandboxing Profiles
 
+- `agy.sb` (new, auto-selected for `agy`): Read/write `~/.gemini/antigravity-cli` and `~/.gemini/antigravity-unified-session`, read-only `~/.gemini/config`, and metadata-only `~/.gemini`; keeps the `agy` binary read-only.
 - `audio.sb` (new, `--enable=audio`): Audio playback via CoreAudio (`AudioComponentRegistrar`, `audiohald`) without the microphone capture grants.
 - `agent-browser.sb`: Allows binding the daemon's pending socket at `~/.agent-browser/<session>.tmp`, which agent-browser renames to `<session>.sock` once the daemon is ready.
 

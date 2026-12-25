@@ -1,0 +1,34 @@
+;; ---------------------------------------------------------------------------
+;; Agent: Antigravity CLI
+;; Antigravity CLI (agy) state and config paths.
+;; Source: 60-agents/agy.sb
+;; ---------------------------------------------------------------------------
+
+;; Supported configuration:
+;; - agy binary installed by a package manager (e.g. Homebrew) or to ~/.local/bin
+;; - Signed in from inside the sandbox, or using an API key environment variable.
+;;     - A sign-in made outside the sandbox is stored in the macOS keychain,
+;;       which needs --enable=keychain to access. However that grants read/write
+;;       access to the ENTIRE keychain so should be avoided.
+;;
+;; This profile is separate from gemini.sb (for the Gemini CLI),
+;; which grants ALL of ~/.gemini read/write, plus macOS keychain access.
+
+(allow file-read* file-write*
+    (home-subpath "/.gemini/antigravity-cli")  ;; ANTIGRAVITY_HOME default.
+    (home-literal "/.gemini/antigravity-unified-session")  ;; Sign-in state. Sign-in fails without it.
+)
+
+;; Read-only so a sandboxed agent cannot modify settings, hooks, plugins, or
+;; MCP server definitions that the user's agy later runs outside the sandbox.
+;; NOTE: agy creates its default project here on first run, and cannot start a
+;;       conversation without it. So prompts work only after agy has run once
+;;       outside the sandbox.
+(allow file-read*
+    (home-subpath "/.gemini/config")
+)
+
+;; Resolving and creating ANTIGRAVITY_HOME must stat its parent.
+(allow file-read-metadata
+    (home-literal "/.gemini")                  ;; Directory metadata only; sibling contents stay unreadable.
+)

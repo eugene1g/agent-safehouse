@@ -106,6 +106,20 @@ For Claude's external-editor handoff (`Ctrl+G`) with VS Code:
 - The explicit `--enable=vscode` cold-start path launches a separate Safehouse-managed VS Code profile for the temporary Claude prompt editor, so it does not reuse your normal VS Code settings, extensions, or recently-opened list.
 - If you already set `EDITOR` or `VISUAL`, Safehouse passes that through by default and skips its Claude-specific VS Code fallback shim.
 
+## Antigravity CLI
+
+Run `agy` once outside Safehouse before using it inside Safehouse.
+On first run `agy` creates its default project, which is read-only inside Safehouse.
+Without that project, every prompt fails with "failed to get/create default project".
+
+1. Run `agy` outside Safehouse, and quit when it asks you to sign in.
+2. Run `safehouse -- agy`, and sign in there.
+
+If you already signed in outside Safehouse, `agy` will ask you to sign in again
+inside Safehose. Sign-ins outside Safehouse are stored in the macOS keychain,
+which Safehouse does not let `agy` access. Avoid working around this with 
+`--enable=keychain`, because that grants read/write access to your entire keychain.
+
 ## Codex
 
 For Codex versions with a shared background app server, pass `--no-daemon` so
