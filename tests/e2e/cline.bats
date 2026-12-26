@@ -22,6 +22,9 @@ load agent_tui_harness.bash
   # input line which the ready pattern matches.
   sft_agent_tui_add_gate --before-ready 'Try ClinePass|any other key to close' Escape
 
+  # Answer "Yes" when Cline 3.0.77+ asks whether to trust the folder.
+  sft_agent_tui_add_gate --once 'Do you trust the files in this folder' Enter
+
   prepare_agent_state "${agent_home}" "${config_dir}"
   login_agent "${config_dir}" "${auth_log_path}" "${model}"
   configure_agent_tui
