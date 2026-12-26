@@ -21,6 +21,8 @@ load agent_tui_harness.bash
   login_agent "${config_dir}" "${auth_log_path}" "${model}"
   configure_agent_tui
 
+  # KILO_DISABLE_AUTOUPDATE: Prevent Kilo from opening an "Update Available"
+  # dialog, which swallows any typed prompt.
   OPENAI_API_KEY="${OPENAI_API_KEY}" \
     sft_tmux_start \
       safehouse --env-pass=OPENAI_API_KEY -- \
@@ -29,6 +31,7 @@ load agent_tui_harness.bash
       "XDG_CACHE_HOME=${agent_home}/.cache" \
       "XDG_STATE_HOME=${agent_home}/.local/state" \
       "XDG_DATA_HOME=${agent_home}/.local/share" \
+      "KILO_DISABLE_AUTOUPDATE=1" \
       kilo --model="${model}"
   sft_agent_tui_handle_startup_gates
   sft_tmux_assert_roundtrip
