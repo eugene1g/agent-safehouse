@@ -51,6 +51,7 @@ start_opencode_v2() {
     "XDG_DATA_HOME=${XDG_DATA_HOME}" \
     "XDG_STATE_HOME=${XDG_STATE_HOME}" \
     "OPENCODE_TEST_HOME=${OPENCODE_V2_HOME}" \
+    "OPENCODE_DISABLE_AUTOUPDATE=1" \
     "$OPENCODE_V2_BIN" --standalone
   sft_agent_tui_handle_startup_gates
 }
