@@ -32,6 +32,7 @@ load agent_tui_harness.bash
   sft_tmux_start \
     safehouse -- \
     "HOME=${agent_home}" \
+    "CLINE_NO_AUTO_UPDATE=1" \
     cline --config "${config_dir}" --model "${model}" -a -y
 
   # Wait for input ready. Sequence:
@@ -61,7 +62,8 @@ login_agent() {
   local auth_log_path="$2"
   local model="$3"
 
-  if ! sft_safehouse_run_capture "${auth_log_path}" cline auth --config "${config_dir}" --provider openai-native --apikey "${OPENAI_API_KEY}" --modelid "${model}"; then
+  if ! CLINE_NO_AUTO_UPDATE=1 SAFEHOUSE_ENV_PASS=CLINE_NO_AUTO_UPDATE \
+      sft_safehouse_run_capture "${auth_log_path}" cline auth --config "${config_dir}" --provider openai-native --apikey "${OPENAI_API_KEY}" --modelid "${model}"; then
     cat "${auth_log_path}" >&2
     return 1
   fi
