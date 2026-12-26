@@ -33,6 +33,7 @@ load agent_tui_harness.bash
   sft_tmux_start \
     safehouse --env-pass=ANTHROPIC_API_KEY -- \
     "HOME=${agent_home}" \
+    "OPENCODE_DISABLE_AUTOUPDATE=1" \
     opencode --model="${model}"
   sft_agent_tui_handle_startup_gates
   sft_tmux_assert_roundtrip
