@@ -224,6 +224,26 @@ re-initialize its own inner Seatbelt sandbox. That is not fixable with extra
 Safehouse allow rules; pass `--no-sandbox` to the browser launch layer (or
 configure your Playwright launcher to add `--no-sandbox` for Chrome channels).
 
+### agent-browser
+
+Use `--enable=agent-browser` to run the `agent-browser` CLI.
+You must also configure Chromium/Chrome to launch with `--no-sandbox` when
+opening the first page of a session, which launches Chrome:
+
+```bash
+safehouse --enable=agent-browser -- agent-browser open https://example.com --args --no-sandbox
+```
+
+When a sandboxed agent runs `agent-browser` itself, set `AGENT_BROWSER_ARGS` so
+that the agent doesn't need to remember the flag:
+
+```bash
+safehouse --enable=agent-browser -- AGENT_BROWSER_ARGS=--no-sandbox claude --dangerously-skip-permissions
+```
+
+Without `--no-sandbox`, `agent-browser` fails with
+`Auto-launch failed: CDP response channel closed`.
+
 ## Inspect Policy Output
 
 ```bash

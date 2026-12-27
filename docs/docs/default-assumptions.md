@@ -39,6 +39,8 @@ These are baseline allowances intended to keep common workflows functional:
 Enable only when required for the current task:
 
 - `agent-browser`: local browser automation CLI state plus Chrome-family launch access.
+    - Chromium must be launched with `--no-sandbox` inside Safehouse:
+      `agent-browser open <url> --args --no-sandbox`.
 - `clipboard`: clipboard read/write integration.
 - `cleanshot`: read access to CleanShot media captures.
 - `cloud-credentials`: cloud CLI credential stores.

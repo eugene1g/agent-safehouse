@@ -176,7 +176,7 @@ Good integration pattern:
     }
     trap cleanup EXIT
 
-    agent-browser --session "$session_name" open https://captive.apple.com/ >/dev/null &&
+    agent-browser --session "$session_name" open https://captive.apple.com/ --args --no-sandbox >/dev/null &&
       agent-browser --session "$session_name" wait --load networkidle >/dev/null &&
       agent-browser --session "$session_name" get title
   ' _ "$session_name"
