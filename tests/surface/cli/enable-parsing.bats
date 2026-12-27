@@ -47,6 +47,13 @@ load ../../test_helper.bash
   sft_assert_contains "$wide_read_profile" "#safehouse-test-id:wide-read#"
 }
 
+@test "[POLICY-ONLY] help lists git-hooks-writable in the supported enable catalog" {
+  safehouse_run --help
+  [ "$status" -eq 0 ]
+
+  sft_assert_contains "$output" "git-hooks-writable"
+}
+
 @test "unknown and renamed --enable features fail fast" {
   safehouse_denied --enable=bogus
 

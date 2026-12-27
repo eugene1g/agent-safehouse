@@ -14,6 +14,7 @@ policy_req_invocation_cwd=""
 policy_req_optional_features_explicit=()
 policy_req_enable_all_agents=0
 policy_req_enable_all_apps=0
+policy_req_enable_git_hooks_writable=0
 policy_req_enable_wide_read=0
 policy_req_add_dirs_ro_raw_inputs=()
 policy_req_add_dirs_rw_raw_inputs=()
@@ -70,6 +71,9 @@ policy_request_parse_enable_csv() {
         ;;
       all-apps)
         policy_req_enable_all_apps=1
+        ;;
+      git-hooks-writable)
+        policy_req_enable_git_hooks_writable=1
         ;;
       wide-read)
         policy_req_enable_wide_read=1
@@ -192,6 +196,7 @@ policy_request_reset() {
   policy_req_optional_features_explicit=()
   policy_req_enable_all_agents=0
   policy_req_enable_all_apps=0
+  policy_req_enable_git_hooks_writable=0
   policy_req_enable_wide_read=0
   policy_req_add_dirs_ro_raw_inputs=()
   policy_req_add_dirs_rw_raw_inputs=()

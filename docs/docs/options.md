@@ -52,9 +52,12 @@
 - `xcode`
 - `all-agents`
 - `all-apps`
+- `git-hooks-writable`
 - `wide-read`
 
 Common Apple shimmed developer tools such as `/usr/bin/git`, `/usr/bin/make`, and `/usr/bin/clang` are available by default via `profiles/30-toolchains/apple-toolchain-core.sb`; this is not an optional `--enable` feature.
+
+`git-hooks-writable` allows writes to `<workdir>/.git/hooks`, which is denied by default so an agent cannot plant git hooks that run outside the sandbox on the next git command. The deny applies only when a workdir is selected and only to that workdir's `.git/hooks` subpath; ordinary git operations such as `git add` and `git commit` continue to write `.git` metadata normally.
 
 `chromium-headless` and `chromium-full` grant Safehouse allowances for Chrome-family processes, but they do not disable Chromium's own inner Seatbelt sandbox. Pass `--no-sandbox` to Chromium/Chrome launch arguments whenever a browser process runs inside Safehouse. Without it, Chromium can fail with `sandbox_exec` or sandbox initialization errors before Safehouse allow rules matter.
 
