@@ -75,11 +75,12 @@ jobs:
         # NOTE: ignore[adhoc-packages]: --min-release-age=N mitigates the ad-hoc
         #       unlocked npm installs below
         run: |  # zizmor: ignore[adhoc-packages]
-          # fd/ripgrep are for pi: it downloads its own copies at first launch when they
-          # are missing from PATH, which delays the TUI past the roundtrip timeout
           # 1. Install Safehouse's own dependencies. (TODO: Consider pinning.)
           # 2. Install latest unpinned versions of tools explicitly supported
           #    as running inside a Safehouse sandbox
+          #     - fd/ripgrep are for pi: it downloads its own copies at first
+          #       launch when they are missing from PATH, which delays the TUI
+          #       past the roundtrip timeout
           # NOTE: Does NOT use any kind of --min-release-age=N option
           #       to reduce exposure to freshly-published supply chain
           #       compromises because these formulae are all from homebrew-core
@@ -87,7 +88,7 @@ jobs:
           #       (not just the formula author) before publish.
           brew install \
             bats-core parallel \
-            aider block-goose-cli node tmux fd ripgrep
+            aider block-goose-cli fd node ripgrep tmux
           # NOTE: Uses --min-release-age=N to reduce exposure to
           #       freshly-published supply chain compromises.
           # NOTE: @sourcegraph/amp's version is pinned, unlike other packages here.
