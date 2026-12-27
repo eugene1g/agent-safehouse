@@ -18,7 +18,8 @@ load agent_tui_harness.bash
   # standalone TUI shows the display name and selected effort in its footer.
   # That footer first reads `GPT-5.6-Luna default` while the session is still
   # loading, then `GPT-5.6-Luna medium` once it is ready, so don't match `default`.
-  AGENT_TUI_READY_PATTERN="model: +${model}|GPT-5[.]6-Luna medium"
+  # 0.180 writes the display name with a space: `GPT-5.6 Luna medium`.
+  AGENT_TUI_READY_PATTERN="model: +${model}|GPT-5[.]6[- ]Luna medium"
   # A fresh CODEX_HOME may offer a newer model; keep this test's pinned model.
   sft_agent_tui_add_gate --once 'Use existing model' Down Enter
   sft_agent_tui_add_gate 'Do you trust the contents of this directory' Enter
