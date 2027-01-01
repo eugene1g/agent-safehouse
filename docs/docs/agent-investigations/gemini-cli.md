@@ -706,7 +706,9 @@ System-level settings and policies:
 | `~/.gemini/agents/` | R | Custom agents | No |
 | `~/.gemini/policies/` | R | Custom policies | No |
 | `~/.agents/` | R | Agent definitions | No |
-| `<cwd>/.gemini/` | R/W | Workspace config | No |
+| `<cwd>/.gemini/` | R | Workspace config (settings, memory, commands, skills, agents) | No |
+| `<cwd>/.gemini/extensions/` | R/W | Workspace extensions | No |
+| `<cwd>/.gemini/sandbox.venv/` | R/W | Sandbox Python venv | No |
 | `<cwd>/.geminiignore` | R | Ignore patterns | No |
 | `<cwd>/.env` | R | Environment variables | No |
 | `/Library/Application Support/GeminiCli/` | R | System settings (macOS) | No |
