@@ -116,7 +116,66 @@ load ../../test_helper.bash
 
   profile="$(safehouse_profile --trust-workdir-config)"
   sft_assert_contains "$profile" "#safehouse-test-id:append-profile-protections#"
-  sft_assert_contains "$profile" "(deny file-write* (literal \"${profile_file}\"))"
+  sft_assert_contains "$profile" "(deny file-write* (literal \"$(realpath "$profile_file")\"))"
+}
+
+@test "[POLICY-ONLY] trusted .safehouse append-profile deny-write rule uses the resolved profile path" {
+  local config_file profile_file real_profile_file profile
+
+  mkdir -p "$(sft_workspace_path "policies")" "$(sft_workspace_path "sub")" || return 1
+  profile_file="$(sft_workspace_path "policies/custom.sb")" || return 1
+  config_file="$(sft_workspace_path ".safehouse")" || return 1
+
+  printf ';; custom-test-marker\n' > "$profile_file"
+  real_profile_file="$(realpath "$profile_file")"
+  printf 'append-profile=sub/../policies/custom.sb\n' > "$config_file"
+
+  profile="$(safehouse_profile --trust-workdir-config)"
+  sft_assert_contains "$profile" "(deny file-write* (literal \"${real_profile_file}\"))"
+}
+
+@test "[EXECUTION] trusted .safehouse append-profile given as ./PATH cannot be rewritten from inside the sandbox" {
+  local config_file profile_file
+
+  mkdir -p "$(sft_workspace_path "policies")" || return 1
+  profile_file="$(sft_workspace_path "policies/custom.sb")" || return 1
+  config_file="$(sft_workspace_path ".safehouse")" || return 1
+
+  printf ';; custom-test-marker\n' > "$profile_file"
+  printf 'append-profile=./policies/custom.sb\n' > "$config_file"
+
+  safehouse_denied --trust-workdir-config -- /bin/sh -c "printf '(allow default)\n' >> '$profile_file'"
+  sft_assert_file_content "$profile_file" ";; custom-test-marker"
+}
+
+@test "[EXECUTION] trusted .safehouse append-profile symlink and its target cannot be rewritten from inside the sandbox" {
+  local config_file profile_file link_file
+
+  mkdir -p "$(sft_workspace_path "policies")" || return 1
+  profile_file="$(sft_workspace_path "policies/custom.sb")" || return 1
+  link_file="$(sft_workspace_path "custom.sb")" || return 1
+  config_file="$(sft_workspace_path ".safehouse")" || return 1
+
+  printf ';; custom-test-marker\n' > "$profile_file"
+  ln -s "policies/custom.sb" "$link_file" || return 1
+  printf 'append-profile=custom.sb\n' > "$config_file"
+
+  safehouse_denied --trust-workdir-config -- /bin/sh -c "printf '(allow default)\n' >> '$link_file'"
+  safehouse_denied --trust-workdir-config -- /bin/rm "$link_file"
+  [ -L "$link_file" ]
+  sft_assert_file_content "$profile_file" ";; custom-test-marker"
+}
+
+@test "trusted .safehouse append-profile fails when the profile does not exist" {
+  local config_file real_config_file
+
+  config_file="$(sft_workspace_path ".safehouse")" || return 1
+  printf 'append-profile=missing.sb\n' > "$config_file"
+  real_config_file="$(realpath "$config_file")"
+
+  safehouse_run --trust-workdir-config --stdout
+  [ "$status" -ne 0 ]
+  sft_assert_contains "$output" "Appended profile path does not exist: missing.sb in ${real_config_file}:1"
 }
 
 @test "[POLICY-ONLY] --allow-profile-writes suppresses the deny-write rule for .safehouse append-profile" {
@@ -130,7 +189,7 @@ load ../../test_helper.bash
   printf 'append-profile=%s\n' "$profile_file" > "$config_file"
 
   profile="$(safehouse_profile --trust-workdir-config --allow-profile-writes)"
-  sft_assert_not_contains "$profile" "(deny file-write* (literal \"${profile_file}\"))"
+  sft_assert_not_contains "$profile" "(deny file-write* (literal \"$(realpath "$profile_file")\"))"
 }
 
 @test "[POLICY-ONLY] trusted .safehouse append-profile appears before --append-profile in policy" {
